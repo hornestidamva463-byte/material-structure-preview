@@ -1225,13 +1225,19 @@ body.big #prboard.fs{--fs:25px;--fs-sm:21px}
 .hud-layer>summary:hover{background:rgba(30,48,88,.72);color:#fff}
 .hud-layer[open]>summary{background:rgba(30,48,88,.84);color:#fff;border-radius:9px 9px 0 0}
 .hud-panel{
-  margin-top:6px;padding:9px 10px 10px;border-radius:0 10px 10px 10px;border:1px solid rgba(150,180,235,.22);
-  background:rgba(10,17,32,.84);backdrop-filter:blur(9px);display:flex;flex-direction:column;gap:8px;
-  max-height:min(58vh,300px);overflow:auto
+  margin-top:6px;padding:7px 9px 8px;border-radius:0 10px 10px 10px;border:1px solid rgba(150,180,235,.22);
+  background:rgba(10,17,32,.84);backdrop-filter:blur(9px);display:flex;flex-direction:column;gap:6px;
+  max-height:min(360px,64vh);overflow:auto;
+  scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.42) transparent
 }
+.hud-panel::-webkit-scrollbar{width:6px;height:6px}
+.hud-panel::-webkit-scrollbar-track{background:transparent}
+.hud-panel::-webkit-scrollbar-thumb{background:rgba(148,163,184,.34);border-radius:99px;border:1px solid rgba(10,17,32,.5)}
+.hud-panel::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.55)}
+.hud-layer{max-width:min(300px,84%)}
 .hud-grp{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .hud-grp>b{flex:0 0 100%;font-size:calc(var(--fs-sm) - 2px);color:#93a6cc;font-weight:600;letter-spacing:.02em}
-.hud-grp .bchip{padding:4px 9px}
+.hud-grp .bchip{padding:3px 8px}
 /* 全屏时顶栏占着最上面一条，HUD 让到它下面，别压住读数 */
 .board.fs .hud-view,.board.fs .hud-layer{top:66px}
 .board.fs .hud-panel{max-height:min(46vh,260px)}
@@ -1592,6 +1598,9 @@ svg.percv{display:block;width:100%;height:auto;position:relative;z-index:1}
   border:1px solid var(--line);background:var(--panel2);color:var(--ink2);font-size:var(--fs-sm);transition:.15s var(--ease)
 }
 .steps .s i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#dfe5ef;color:#5b6472;display:grid;place-items:center;font-size:12px}
+/* 关卡胶囊是 inline-flex：化学式必须包在一个行内盒里，否则 <sub>/<sup> 会被当成 flex 项，
+   下标前多出 7px 的 gap（CO₃²⁻ 看着像 "CO ₃²⁻"）。 */
+.steps .s .sfml{display:inline;white-space:nowrap}
 .steps .s:hover{border-color:#c2cde4}
 .steps .s.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(48,86,211,.28)}
 .steps .s.on i{background:rgba(255,255,255,.24);color:#fff}
@@ -1660,6 +1669,26 @@ button.agc:hover{border-color:var(--brand);background:var(--brand-l)}
 #atomrules tr.viol{background:var(--red-l);box-shadow:inset 3px 0 0 var(--red)}
 #atomrules tr.viol th{color:#8d1f27}
 #atomrules tr.hot th{color:var(--brand-d)}
+/* 投屏大字：窄栏里「三规则速查」左列不再被挤成竖排；工作台顶部按钮也不许单字折行 */
+body.big #atomrules th{width:1%!important;white-space:nowrap;padding-right:14px}
+body.big #pg-atom .card-help .fld{gap:8px 10px}
+body.big #pg-atom .card-help .fld .btn{white-space:nowrap}
+body.big #elsel{min-width:7.5em}
+/* 均摊表行悬停 → 3D 同位点高亮；VSEPR 卡里的悬停联动键 */
+#cellcount tbody tr[data-site]{cursor:default;transition:background .12s var(--ease)}
+#cellcount tbody tr[data-site]:hover{background:var(--brand-l)}
+.vseprhover{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.vseprhover .chip{cursor:default;user-select:none}
+.vseprhover .chip.hot{background:var(--brand-l);border-color:#c9d6ff;color:var(--brand-d);font-weight:600}
+.vseprhover .chip.off{opacity:.4;pointer-events:none}
+/* 原子轨道 10 秒微挑战 */
+.challenge{margin-top:10px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.challenge .chhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.challenge .chhd b{font-size:calc(var(--fs) - 1px)}
+.challenge .chhd .chip{cursor:pointer}
+.challenge .chhd #orbchaltime{margin-left:auto;font-variant-numeric:tabular-nums;background:var(--brand-l);border-color:#c9d6ff;color:var(--brand-d);font-weight:600}
+#orbchaltask{font-size:calc(var(--fs) - 1px);color:var(--ink);margin:2px 0 3px}
+#orbchalmsg{min-height:1.2em}
 /* 失电子与特例那两张静态对照图：方框只读，所以 hover 的手势感一律撤掉 */
 .miniorb{display:flex;gap:9px;flex-wrap:wrap}
 .miniorb .box{cursor:default;min-width:1.35em;min-height:1.8em}
@@ -2066,7 +2095,7 @@ body.haswm{--wm:44px}
   .hudbtn svg{width:15px;height:15px}
   .hud-layer{top:7px;left:7px}
   .hud-layer>summary{padding:6px 8px;font-size:calc(var(--fs-sm) - 2px)}
-  .hud-panel{max-height:190px;max-width:min(240px,76vw)}
+  .hud-panel{max-height:230px;max-width:min(258px,80vw)}
   .bhint{position:static;margin:7px 9px 9px;align-self:center;max-width:none}
   .blegend{position:static;justify-content:center;margin:0 9px 8px;max-width:none}
   /* 窄屏没有拖窗口的位置：退回整屏，!important 盖掉 JS 写在 style 上的 left/top */
@@ -2795,8 +2824,7 @@ body.haswm{--wm:44px}
               <button class="bchip on" data-ov="surf">轮廓面</button>
               <button class="bchip" data-ov="p90" title="默认那张轮廓面是形状轮廓 r＝R·|Y|（只反映角度分布）。按这里换成真正的 P＝90% 概率轮廓 —— p 的两瓣之间会多出四成瓣宽的一个脖子">90% 概率轮廓</button>
               <button class="bchip" data-ov="node">节面</button>
-              <button class="bchip on" data-ov="axis">坐标轴</button>
-              <span class="sp"></span>
+              <button class="bchip" data-ov="axis">坐标轴</button>
               <button class="bchip" data-oz="out" title="缩小视图（滚轮、双指捏合同样可用）">缩小</button>
               <button class="bchip" data-oz="in" title="放大视图（滚轮、双指捏合同样可用）">放大</button>
               <button class="bchip" data-oact="reset">复位视角</button>
@@ -2807,10 +2835,19 @@ body.haswm{--wm:44px}
                 <button class="bchip" data-orate=".018">快</button>
               </span>
               <button class="bchip" data-fs>全屏</button>
+              <button class="bchip" id="orbchalbtn" type="button" title="10 秒微挑战：按题目切换控件">小挑战</button>
             </div>
             <canvas id="orbcv"></canvas>
             <div class="blegend" id="orblegend"></div>
             <div class="bhint">拖动旋转 ｜ 滚轮/双指缩放 ｜ 蓝橙两色＝波函数正／负号</div>
+          </div>
+          <div class="challenge" id="orbchal" style="display:none">
+            <div class="chhd"><b>10 秒微挑战</b><span class="chip" id="orbchaltime">10s</span>
+              <button class="chip" type="button" id="orbchalnext">换一题</button>
+              <button class="chip" type="button" id="orbchalclose">收起</button>
+            </div>
+            <div id="orbchaltask"></div>
+            <div class="k" id="orbchalmsg"></div>
           </div>
           <div class="callout" id="orbcall"></div>
           <details class="deep" id="orbdeep">
@@ -3204,7 +3241,12 @@ body.haswm{--wm:44px}
         <div style="display:grid;gap:18px">
           <div class="card">
             <h3>VSEPR 速查表</h3>
-            <p class="cap">点一行 → 自动跳到对应分子并把追问填进智能体。</p>
+            <p class="cap">点一行 → 自动跳到对应分子并把追问填进智能体。悬停下面三项 → 模型对应部分高亮。</p>
+            <div class="vseprhover" id="vsephover" aria-label="悬停联动模型">
+              <span class="chip" data-vh="lp" tabindex="0" title="悬停：把孤对电子在模型上标出来">孤对电子</span>
+              <span class="chip" data-vh="center" tabindex="0" title="悬停：中心原子脉冲高亮">中心原子</span>
+              <span class="chip" data-vh="ang" tabindex="0" title="悬停：键角弧与读数高亮">键角</span>
+            </div>
             <div style="max-height:340px;overflow:auto">
             <table id="vsepr"><thead><tr><th>类型</th><th>构型</th><th>键角</th><th>杂化</th></tr></thead><tbody></tbody></table>
             </div>
@@ -3482,6 +3524,11 @@ body.haswm{--wm:44px}
             <button class="btn pri" id="xtalnext">下一步</button>
             <span class="ct" id="xtalct"></span>
           </div>
+          <div class="chips" id="ztool" style="margin-top:16px">
+            <button class="btn" type="button" id="zgamebtn" title="依次点选不同等效位置，实时累计均摊公式">动手数 Z</button>
+            <span class="k" id="zgamehint">开启后，在 3D 晶胞上依次点顶点／棱心／面心／体心</span>
+          </div>
+          <div id="zgamebody" class="note" style="display:none;margin-top:10px"></div>
           <div id="cellcount" style="margin-top:16px"></div>
         </div>
 
@@ -6554,7 +6601,7 @@ function makeScene3D(canvas, render){
     M:[1,0,0, 0,1,0, 0,0,1],
     zoom:1, tZoom:1,
     spin:false, spinRate:.0075, dirty:true, fit:1.9, pr:1, padT:0, padB:0,
-    pinFit:false, ready:false
+    pinFit:false, ready:false, pulse:false
   };
   const sc = { canvas, ctx:octx, S, render, parts:[], labels:[], legend:new Map(), debugPts:[], picks:[], overlay, engine:'three' };
 
@@ -6903,6 +6950,7 @@ function makeScene3D(canvas, render){
   }
   function pushPolyVert(b, p, n, r, g, bl, a){
     if(b.n >= b.cap) return false;
+    if(!p || !isFinite(p[0]) || !isFinite(p[1]) || !isFinite(p[2])) return false;
     const i = b.n++;
     b.pos[i*3]=p[0]; b.pos[i*3+1]=p[1]; b.pos[i*3+2]=p[2];
     b.nor[i*3]=n[0]; b.nor[i*3+1]=n[1]; b.nor[i*3+2]=n[2];
@@ -7101,6 +7149,7 @@ function makeScene3D(canvas, render){
     let winWins=null, maxWinRpx=0;
     sc.parts.forEach(o=>{
       if(o.k!=='sp') return;
+      if(!o.p || ![0,1,2].every(i=>isFinite(o.p[i])) || !isFinite(o.r)) return;
       const isWin = !!(o.o && o.o.win && o.o.win.length);
       if(isWin){
         winWins=o.o.win;
@@ -7124,13 +7173,16 @@ function makeScene3D(canvas, render){
         ent.outline.scale.copy(mesh.scale).multiplyScalar(1.035);
         ent.outline.renderOrder=Math.max(0,mesh.renderOrder-1);
       } else ent.outline.visible=false;
-      if(o.o && o.o.hi){
+      const glow = o.o && o.o.glow;
+      if(glow || (o.o && o.o.hi)){
+        const ph = glow ? (.5+.5*Math.sin(performance.now()/220)) : 0;
+        const gc = glow || o.o.hi;
         ent.hi.visible=true;
-        ent.hi.material.color.copy(wtjSphereColor(...wtjParseCol(o.o.hi)));
-        ent.hi.material.opacity=.55;
+        ent.hi.material.color.copy(wtjSphereColor(...wtjParseCol(gc)));
+        ent.hi.material.opacity = glow ? (.26+.32*ph) : .55;
         ent.hi.position.copy(mesh.position);
-        ent.hi.scale.copy(mesh.scale).multiplyScalar(1.025);
-        ent.hi.renderOrder=mesh.renderOrder+1;
+        ent.hi.scale.copy(mesh.scale).multiplyScalar(glow ? (1.035+.012*ph) : 1.025);
+        ent.hi.renderOrder = mesh.renderOrder+1;
       } else ent.hi.visible=false;
       i++;
     });
@@ -7165,6 +7217,7 @@ function makeScene3D(canvas, render){
     let li=0, ci=0;
     sc.parts.forEach(o=>{
       if(o.k!=='ln') return;
+      if(!o.a || !o.b || ![0,1,2].every(i=>isFinite(o.a[i]) && isFinite(o.b[i]))) return;
       const [r,g,b,a]=effColorAlpha(o.c,o.d);
       const css=wtjCss(r,g,b,a);
       const front=o.z!=null && o.z<0;
@@ -7458,6 +7511,7 @@ function makeScene3D(canvas, render){
     }
     const dz=S.tZoom/S.zoom-1;
     if(Math.abs(dz)>2e-3){ S.zoom*=(1+dz*.22); S.dirty=true; }
+    if(S.pulse) S.dirty=true;
     if(S.dirty) paint();
     requestAnimationFrame(frame);
   }
@@ -7568,7 +7622,7 @@ function makeScene2D(canvas, render){
   const S = {
     M:[1,0,0, 0,1,0, 0,0,1],
     zoom:1, tZoom:1,
-    spin:false, spinRate:.0075, dirty:true, fit:1.9, pr:1, padT:0, padB:0
+    spin:false, spinRate:.0075, dirty:true, fit:1.9, pr:1, padT:0, padB:0, pulse:false
   };
   const sc = { canvas, ctx, S, render, parts:[], labels:[], legend:new Map(), debugPts:[], picks:[], engine:'2d' };
 
@@ -7763,6 +7817,11 @@ function makeScene2D(canvas, render){
       });
     }
     if(o.o.hi){ ctx.globalAlpha=a0; ctx.beginPath(); ctx.arc(X,Y,r+2.5,0,7); ctx.lineWidth=2.2; ctx.strokeStyle=o.o.hi; ctx.stroke(); }
+    if(o.o.glow){
+      const ph=.5+.5*Math.sin(performance.now()/220);
+      ctx.globalAlpha=a0*(.35+.35*ph);
+      ctx.beginPath(); ctx.arc(X,Y,r+3+2.2*ph,0,7); ctx.lineWidth=2.2+1.2*ph; ctx.strokeStyle=o.o.glow; ctx.stroke();
+    }
     ctx.restore();
   }
   /* 键＝受光一致的小圆柱：横向渐变做明暗，不再用"白线"糊中间 */
@@ -7849,6 +7908,7 @@ function makeScene2D(canvas, render){
     if(S.spin){ yawScr(S.spinRate); reorth(); S.dirty=true; }
     const dz=S.tZoom/S.zoom-1;
     if(Math.abs(dz)>2e-3){ S.zoom*=(1+dz*.22); S.dirty=true; }
+    if(S.pulse) S.dirty=true;
     if(S.dirty){ S.dirty=false; paint(); }
     requestAnimationFrame(frame);
   }
@@ -8143,7 +8203,8 @@ function tetraHosts(p){
    学生进这一页先看清每个离子落在胞里的哪个位点，要看相切的真实比例再点放大体积。 */
 /* dup 是一颗键两档用法（dupMode）：开着配位多面体时按「配位球坐落的那几格」复制（cn），
    从均摊表「各占」格点进来时按共用位点铺格数分摊（share）。hood 是上一版的第二颗键，已并入 cn 档。 */
-const XS = { i:0, cut:false, poly:false, gap:false, dup:false, dupMode:'share', diag:false, dupSite:null, dupKey:'', lat:'', show:'cell', only:null, ball:.5, sel:null, selref:false, ntOpen:false };
+const XS = { i:0, cut:false, poly:false, gap:false, dup:false, dupMode:'share', diag:false, dupSite:null, dupKey:'', lat:'', show:'cell', only:null, ball:.5, sel:null, selref:false, ntOpen:false, hoverSite:null };
+const XZ = { on:false, found:{} };
 /* 默认视角分两套：立方胞用等轴测那一切，六方胞不行。
    六方的 c 轴是模型直角坐标的 z，而 (-0.36,0.62) 把 z 投成了与水平线成 26° 的斜线 ——
    整根柱躺在画面上，学生看不出哪是底面、层与层是怎么叠的。取 (-1.20,0.36) 让 c 轴
@@ -8630,7 +8691,7 @@ function renderCount(){
           ? '点这里画出课本上那个六方柱（3 个菱形柱拼成），数这颗 '+p.el+' 被几根柱共用'
           : '点这里把晶胞向邻位复制 '+Math.round(1/sh)+' 格，数这颗 '+p.el+' 被几个晶胞共用')+
         '">'+share+'</b>';
-    return '<tr'+(hot.has(KEY[p.s])?' class="hot"':'')+'><td>'+p.el+'</td><td>'+SITENAME[p.s]+'</td><td>'+pos.length+'</td><td>'+
+    return '<tr data-site="'+p.s+'"'+(hot.has(KEY[p.s])?' class="hot"':'')+' title="悬停：在 3D 晶胞里高亮所有同类位点"><td>'+p.el+'</td><td>'+SITENAME[p.s]+'</td><td>'+pos.length+'</td><td>'+
       cell+'</td><td class="num">'+(pos.length*sh)+'</td></tr>';
   }).join('');
   const N = nb(x);
@@ -8643,6 +8704,8 @@ function renderCount(){
   /* 图例把半径写出来：球的大小不再是装饰，而是可以核对的数字。
      压暗与开窗也在图例里对上号，学生不用猜"这个暗球是什么"。 */
   const hol = winOnFor(x) && !XS.dup;
+  const dupN = copyCN() ? cnCells(x).length-1 : (copyShare() ? ((dupPlan(x, XS.dupSite)||{}).n||0) : 0);
+  const dupTxt = XS.dup ? (x.lat==='hex' ? '六方柱 ×3 格（压暗）' : '邻胞 ×'+dupN+' 格（压暗）') : '';
   $('xtallegend').innerHTML = [...new Set(xtalAtoms(x).map(a=>a.el))].map(e=>{
     const s2=st(e), off = XS.only && !XS.only.includes(e), cut = hol && (!x.hollow || x.hollow.indexOf(e)>=0);
     const dot = cut? 'background:radial-gradient(circle,#0b1220 40%,'+s2.c+' 44%)' : 'background:'+s2.c;
@@ -8650,12 +8713,8 @@ function renderCount(){
       (x.pair&&ION_R[e]?' '+ION_R[e]+' pm':'')+(off?' 压暗':'')+(cut?' 开窗':'')+'</span>';
   }).join('') + ((XS.poly||XS.show==='cn')
     ? '<span><i class="dot" style="background:transparent;border:2px solid '+CNRING+';border-radius:50%;box-shadow:none"></i>配位原子 ×'+N.count+'</span>'
-    : '') + (copyCN()
-    ? '<span><i class="dot" style="background:transparent;border:1.5px solid rgba(150,180,235,.6);border-radius:3px;box-shadow:none"></i>邻胞 '+(cnCells(x).length-1)+' 格（只铺配位球坐落的那几格，连框带完整原子，重合位点只画一颗；邻格压暗＋略微透光，配位多面体用到的那几颗才留亮）'
-      : '') + (XS.dup && !copyCN()
-    ? (x.lat==='hex'
-        ? '<span><i class="dot" style="background:transparent;border:2px solid '+HEC+';border-radius:4px;box-shadow:none"></i>六方柱（课本口径：顶点 1/6、底面心 1/2、体内 3）</span>'
-        : '<span><i class="dot" style="background:#8ea3c8;opacity:.5"></i>邻胞（连框带球整体压暗，共用位置的球只画一颗）</span>')
+    : '') + (XS.dup
+    ? '<span title="详细说明见下方步骤讲解"><i class="dot" style="background:transparent;border:1.5px solid '+(x.lat==='hex'?HEC:'rgba(150,180,235,.6)')+';border-radius:3px;box-shadow:none"></i>'+dupTxt+'</span>'
     : '');
   renderPacking(x, Z);
   in_z.value = Z; in_a.value = x.a; in_m.value = xtalM(x);
@@ -8871,7 +8930,9 @@ function drawCrystal(sc){
     /* 参照粒子不开窗，否则这一轮讲解的主角自己先被挖了个洞。 */
     const host = winOn && !f && !hot;
     const sel = !!XS.sel && selKey(a)===XS.sel;
-    const o = Object.assign(f?{dim:.55} : host?{win:winT} : hot?{hi:'#ffd166'} : {}, {pick:selKey(a)});
+    const glow = (XS.hoverSite && a.site===XS.hoverSite) ? '#ffd166'
+               : (XZ.on && XZ.found[a.site]) ? '#7ee0b8' : null;
+    const o = Object.assign(f?{dim:.55} : host?{win:winT} : hot?{hi:'#ffd166'} : {}, glow?{glow}:{}, {pick:selKey(a)});
     const rr = r*(hot?1.12:1), P = cellCart(a.pos);
     sc.sphere(P, rr, s2.c, s2.s, o);
     if(sel) selMark(sc, P, rr);
@@ -9063,6 +9124,76 @@ function pickKey(key){
   XS.selref = !!XS.sel;
   applyStep(true);
 }
+/* ---------------- 均摊表悬停联动 ---------------- */
+function xtalHover(site){
+  if(XS.hoverSite===site) return;
+  XS.hoverSite=site;
+  XSC.S.pulse=!!site;
+  XSC.invalidate();
+}
+{
+  const box=$('cellcount');
+  if(box){
+    box.addEventListener('pointerover', e=>{
+      const tr=e.target.closest('tr[data-site]'); if(tr) xtalHover(tr.dataset.site);
+    });
+    box.addEventListener('pointerout', e=>{
+      const tr=e.target.closest('tr[data-site]'); if(!tr) return;
+      if(e.relatedTarget && tr.contains(e.relatedTarget)) return;
+      xtalHover(null);
+    });
+    box.addEventListener('pointerleave', ()=>xtalHover(null));
+  }
+}
+/* ---------------- 动手数 Z（均摊法点选） ----------------
+   每点中一类等效位置就记一条 n×1/k；全部点齐后按元素各自求和，
+   化学式单元数取各元素均摊数的最小值（与右卡密度公式的 Z 同源）。 */
+function zGameRender(){
+  const box=$('zgamebody'), hint=$('zgamehint'), btn=$('zgamebtn');
+  if(!box) return;
+  if(!XZ.on){ box.style.display='none'; if(hint) hint.textContent='开启后，在 3D 晶胞上依次点顶点／棱心／面心／体心'; return; }
+  box.style.display='';
+  const x=xtalCur();
+  const sites=[...new Set(x.parts.map(p=>p.s))];
+  const found=sites.filter(s=>XZ.found[s]);
+  const groups={};
+  found.forEach(site=>{
+    const p=x.parts.find(v=>v.s===site); if(!p) return;
+    const n = site==='inner' ? p.pos.length : SITE[site]().length;
+    (groups[p.el]=groups[p.el]||[]).push({n, site});
+  });
+  const lines=Object.keys(groups).map(el=>{
+    const terms=groups[el].map(t=>t.n+'×'+shareFrac(t.site));
+    const tot=groups[el].reduce((a,t)=>a+t.n*SHARE[t.site],0);
+    return '<div><b>'+el+'</b> '+terms.join(' + ')+' = '+Number(tot.toFixed(3))+'</div>';
+  });
+  const done=found.length===sites.length;
+  const z=xtalFormulaZ(x);
+  box.innerHTML=(lines.length? lines.join('') : '<div class="k">还没有数到任何一类；点 3D 晶胞上的一颗球开始。</div>')
+    +(done
+      ? '<div class="k" style="margin-top:4px;color:var(--teal)">全部找齐：化学式单元数 Z = '+z+'，已填入密度计算器。</div>'
+      : '<div class="k" style="margin-top:4px">再点另一类等效位置（同一类点一次就够）。</div>');
+  box.classList.toggle('g', done);
+  if(done){
+    const inz=$('in-z'); if(inz) inz.value=z;
+    if(hint) hint.textContent='完成：Z = '+z+' 已填入密度计算器';
+  } else if(hint){
+    hint.textContent='已数 '+found.length+' / '+sites.length+' 类等效位置';
+  }
+  if(btn){ btn.classList.toggle('on', XZ.on); btn.textContent=XZ.on? '退出数 Z' : '动手数 Z'; }
+}
+function zGameReset(){ XZ.found={}; zGameRender(); XSC.invalidate(); }
+function zGameToggle(){
+  XZ.on=!XZ.on; XZ.found={};
+  if(!XZ.on){ XS.hoverSite=null; XSC.S.pulse=false; }
+  zGameRender(); XSC.invalidate();
+}
+function zGameHit(site){
+  if(!XZ.on || !site || XZ.found[site]) return;
+  const x=xtalCur(); if(!x.parts.some(p=>p.s===site)) return;
+  XZ.found[site]=true;
+  zGameRender(); XSC.invalidate();
+}
 
 /* ---------------- 交互绑定 ---------------- */
 /* 模型多了就得分组：按"五种晶体类型"归类，学生找模型和背考点是同一动作 */
@@ -9071,10 +9202,16 @@ const XGROUP = x => XG.find(g=>x.type.indexOf(g)===0) || '其他';
 $('xtalsel').innerHTML = XG.map(g=>{ const list=XTAL.filter(x=>XGROUP(x)===g);
     return list.length? '<optgroup label="'+g+'">'+list.map(v=>'<option value="'+v.id+'">'+v.n+'</option>').join('')+'</optgroup>' : ''; })
   .join('');
-$('xtalsel').onchange = ()=>{ XS.i=0; XS.sel=null; XS.selref=false; XS.ntOpen=false; applyStep(); };
+$('xtalsel').onchange = ()=>{ XS.i=0; XS.sel=null; XS.selref=false; XS.ntOpen=false; XS.hoverSite=null; XSC.S.pulse=false; applyStep(); if(XZ.on) zGameReset(); };
 /* 点模型 = 直接选中那颗球，不需要先进"选择模式"；再点同一颗取消，点空白处也取消。
    双击的第二下会顺手取消选中，同时触发画布原有的"复位视角" —— 这是老师自己能预料的动作。 */
-XSC.onTap = id=>{ pickKey(id===XS.sel ? null : id); };
+XSC.onTap = id=>{
+  if(XZ.on && id){
+    const x=xtalCur(), a=xtalAtoms(x).find(v=>selKey(v)===id);
+    if(a){ pickKey(id); zGameHit(a.site); return; }
+  }
+  pickKey(id===XS.sel ? null : id);
+};
 $('xtalpick').onclick = e=>{
   const b = e.target.closest('.pk'); if(!b) return;
   const x=xtalCur(), a=selAtom(x), g=xtalGroups(x);
@@ -9150,6 +9287,7 @@ document.querySelectorAll('[data-xview]').forEach(b=>b.onclick=()=>{
 $('xtalprev').onclick=()=>{ if(XS.i>0){ XS.i--; applyStep(); } };
 $('xtalnext').onclick=()=>{ const x=xtalCur(); if(XS.i<x.steps.length-1){ XS.i++; applyStep(); } };
 $('xtalsteps').onclick=e=>{ const b=e.target.closest('.s'); if(b){ XS.i=+b.dataset.i; applyStep(); } };
+const zbtn=$('zgamebtn'); if(zbtn) zbtn.onclick=zGameToggle;
 function xtalStep(d){ const x=xtalCur(), i=XS.i+d; if(i>=0&&i<x.steps.length){ XS.i=i; applyStep(); } }
 
 /* ---------------- 密度求解 ---------------- */
@@ -10410,7 +10548,7 @@ function packEnter(){
 const PAIRSHAPE = {2:'直线形',3:'平面三角形',4:'四面体形',5:'三角双锥形',6:'正八面体形'};
 const EN = {H:2.1,B:2.0,C:2.5,N:3.0,O:3.5,F:4.0,Si:1.8,P:2.1,S:2.5,Cl:3.0,Br:2.8,I:2.5,Xe:2.6};
 
-const MS = { i:0, space:false, lp:false, ang:false, show:'stick', view:'mol' };
+const MS = { i:0, space:false, lp:false, ang:false, show:'stick', view:'mol', hover:null };
 /* 二级界面「看模型」弹的那一层不碰下拉框：靠这个强制位让同一套 drawMol 画另一只分子，
    关掉之后一级界面该是哪只还是哪只，学生的选择没被人动过。
    必须排在 makeScene 之前：makeScene 末尾就同步首绘一次，那次会走到 molCur。 */
@@ -10625,6 +10763,19 @@ function applyMolStep(){
   if(!m.coord && !m.supra && !m.dia)
     document.querySelectorAll('#vsepr tbody tr').forEach(tr=>tr.classList.toggle('on', +tr.dataset.vp===vp && +tr.dataset.lp===m.lp.length));
   else document.querySelectorAll('#vsepr tbody tr').forEach(tr=>tr.classList.remove('on'));
+  /* 悬停联动键：这个分子没有的项目压暗，不给"点了没反应"的错觉 */
+  const hvOff = MS.hover==='lp' && !m.lp.length || MS.hover==='ang' && m.dia;
+  if(hvOff){ MS.hover=null; MSC.S.pulse=false; }
+  document.querySelectorAll('#vsephover [data-vh]').forEach(el=>{
+    const k=el.dataset.vh;
+    const off = k==='lp'? !m.lp.length : k==='ang'? !!m.dia : false;
+    el.classList.toggle('off', off);
+    el.classList.toggle('hot', !off && MS.hover===k);
+    el.title = off ? (k==='lp'?'这个分子没有孤对电子':'双原子分子只有键轴，没有键角')
+      : k==='lp'? '悬停：把孤对电子在模型上标出来'
+      : k==='center'? '悬停：中心原子脉冲高亮'
+      : '悬停：键角弧与读数高亮';
+  });
   MSC.invalidate();
 }
 function tbl(rows){ return '<table><tbody>'+rows.map(r=>'<tr><th style="width:7.5em">'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>'; }
@@ -10656,7 +10807,9 @@ function supraInfo(m){
 /* ---------------- 分子场景 ---------------- */
 function drawMol(sc){
   const m=molCur(), P=molPos(m), E=molEls(m), C=m.center;
-  const space=MS.space, lp=MS.lp, ang=MS.ang;
+  const space=MS.space, lp=MS.lp || MS.hover==='lp', ang=MS.ang || MS.hover==='ang';
+  const ph=.5+.5*Math.sin(performance.now()/220);
+  const hoverLp=MS.hover==='lp', hoverAng=MS.hover==='ang', hoverC=MS.hover==='center';
   const rr = el => st(el).r * (space?2.05:1);
 
   if(!space){
@@ -10727,30 +10880,37 @@ function drawMol(sc){
       const pts=[1,.66,.38].map(wm=>cloud(sc,P[C],u,t0,len,wide*wm));
       /* 深度取瓣自己的，只保证不被中心原子挡住 —— 否则会把前面的配位原子也糊住 */
       const zl=Math.min(sc.at(P[C].map((v,i)=>v+u[i]*(t0+len*.5)))[2], zc);
-      pts.forEach((p,i)=>sc.poly2(p,'rgba(255,205,110,1)',null,{alpha:A[i],z:zl}));
+      const lcol=hoverLp? 'rgba(255,228,130,1)' : 'rgba(255,205,110,1)';
+      const lalp=i=>Math.min(.78, A[i]+(hoverLp?.10+.06*ph:0));
+      pts.forEach((p,i)=>sc.poly2(p,lcol,null,{alpha:lalp(i),z:zl}));
       /* 极性那一步箭头已经够挤，标签让位给箭头 */
       if(MS.show!=='pol')
-        sc.text(P[C].map((v,i)=>v+u[i]*(t0+len+.20)),'孤对电子','#ffd88a',{scale:.82,lift:true});
+        sc.text(P[C].map((v,i)=>v+u[i]*(t0+len+.20)),'孤对电子',hoverLp?'#ffe08a':'#ffd88a',{scale:.82,lift:true});
     });
   }
   /* 原子 */
   P.forEach((p,i)=>{
     const s2=st(E[i]);
-    sc.sphere(p, rr(E[i]), s2.c, s2.s, i===C&&!space?{hi:'rgba(159,208,255,.62)'}:null);
+    const o = {};
+    if(i===C && !space) o.hi='rgba(159,208,255,.62)';
+    if(i===C && hoverC) o.glow='#9fd0ff';
+    sc.sphere(p, rr(E[i]), s2.c, s2.s, Object.keys(o).length?o:null);
     if(!space) sc.text(p, E[i], '#f4f8ff', {flat:true, scale:1.04});
   });
   /* 键角标注 */
   if(ang){
     const [i,j,k]=m.ang, u=norm(sub(P[i],P[j])), v=norm(sub(P[k],P[j])), R=.62;
+    const ac=hoverAng? 'rgba(255,228,140,1)' : '#ffd166';
+    const aw=hoverAng? 2.0+1.1*ph : 1.8;
     let prev=null; const N=18;
     for(let t=0;t<=N;t++){
       const f=t/N, dir=norm([u[0]+(v[0]-u[0])*f, u[1]+(v[1]-u[1])*f, u[2]+(v[2]-u[2])*f]);
       const q=P[j].map((c,ax)=>c+dir[ax]*R);
-      if(prev) sc.line(prev,q,'#ffd166',1.8);
+      if(prev) sc.line(prev,q,ac,aw);
       prev=q;
     }
     const mid=norm([u[0]+v[0],u[1]+v[1],u[2]+v[2]]);
-    sc.text(P[j].map((c,ax)=>c+mid[ax]*(R+.34)), '∠'+angleAt(m,m.ang).toFixed(1)+'°', '#ffd166');
+    sc.text(P[j].map((c,ax)=>c+mid[ax]*(R+.34)), '∠'+angleAt(m,m.ang).toFixed(1)+'°', ac);
   }
   /* 极性：每条键的极性向量 + 向量和 */
   if(MS.show==='pol'){
@@ -10849,6 +11009,20 @@ function renderVsepr(){
     else askAgent('价层电子对数 '+tr.dataset.vp+'、孤对电子 '+tr.dataset.lp+' 的分子，键角为什么常常偏离理想值？请举一个课本里的实例。');
   };
 }
+/* 悬停联动：只改渲染状态，不碰分子/步骤数据 */
+function molHover(k){
+  if(MS.hover===k) return;
+  MS.hover=k;
+  MSC.S.pulse=!!k;
+  document.querySelectorAll('#vsephover [data-vh]').forEach(el=>el.classList.toggle('hot', el.dataset.vh===k));
+  MSC.invalidate();
+}
+document.querySelectorAll('#vsephover [data-vh]').forEach(el=>{
+  el.addEventListener('mouseenter', ()=>molHover(el.dataset.vh));
+  el.addEventListener('mouseleave', ()=>molHover(null));
+  el.addEventListener('focus', ()=>molHover(el.dataset.vh));
+  el.addEventListener('blur', ()=>molHover(null));
+});
 
 /* ---------------- 绑定 ---------------- */
 /* 先分"分子／离子"，分子再按极性／非极性分 —— 极性才是这一节要学生分得清的那条线。
@@ -11440,12 +11614,38 @@ function orbNodes(sc,kind,R){
       [1,-1].forEach(sg=>{
         const dir=norm([ax[0]*Math.cos(half)*sg + (up[0]*d[0]+side[0]*d[1])*Math.sin(half),
                         ax[1]*Math.cos(half)*sg + (up[1]*d[0]+side[1]*d[1])*Math.sin(half),
-                        ax[2]*Math.cos(half)*sg + (up[2]*d[0]+side[2]*d[2])*Math.sin(half)]);
+                        ax[2]*Math.cos(half)*sg + (up[2]*d[0]+side[2]*d[1])*Math.sin(half)]);
         sc.line([0,0,0], dir.map(v=>v*R), 'rgba(255,150,165,.30)', 1.1, null, {z:-1});
       });
     }
   }
-  const t=(nd.cone? nd.cone[0] : [0,0,1]).map(v=>v*R*1.02);
+  /* 标签锚点不要落在坐标轴上：2p 的节面标签原来钉在 z 轴末端，
+     与 z 轴字母挤在一起。这里在节面/节锥上取 4 个候选方向，
+     选屏幕距离 x/y/z 字母最远的那个，转动视角也不会贴上去。 */
+  const axisPts=[[R*1.06,0,0],[0,R*1.06,0],[0,0,R*1.06]].map(p=>sc.at(p));
+  const cands=[];
+  if(nd.cone){
+    const ax=norm(nd.cone[0]);
+    const up=norm(Math.abs(ax[2])<.9?[0,1,0]:[1,0,0]), side=norm(cross(ax,up));
+    for(let i=0;i<4;i++){
+      const a=i/4*Math.PI*2, d=[Math.cos(a),Math.sin(a)];
+      cands.push(norm([ax[0]*.38+(up[0]*d[0]+side[0]*d[1])*.92,
+                       ax[1]*.38+(up[1]*d[0]+side[1]*d[1])*.92,
+                       ax[2]*.38+(up[2]*d[0]+side[2]*d[1])*.92]).map(v=>v*R*.98));
+    }
+  } else {
+    const n=norm(nd.p&&nd.p.length? nd.p[0] : [0,0,1]);
+    const e1=norm(Math.abs(n[2])<.9?[n[1],-n[0],0]:[1,0,0]);
+    const e2=norm(cross(n,e1));
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>
+      cands.push(norm(e1.map((v,i)=>v*a+e2[i]*b)).map(v=>v*R*.92)));
+  }
+  let t=cands[0]||[0,0,R*.92], bestD=-1;
+  cands.forEach(c=>{
+    const q=sc.at(c);
+    const d=Math.min(...axisPts.map(a=>Math.hypot(q[0]-a[0],q[1]-a[1])));
+    if(d>bestD){ bestD=d; t=c; }
+  });
   sc.text(t,'节面/节锥','#ff9aa8',{scale:.82,lift:true});
 }
 function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
@@ -11571,6 +11771,7 @@ function orbApply(){
   $('orblegend').innerHTML = (OS.surf? (OS.p90? '<span>轮廓面 = 约 90% 概率</span>'
                                           : '<span>轮廓面 = 形状轮廓 r＝R·|Y|</span>') : '')
     + (OS.cloud? '<span>蓝叶 = 波函数正号</span><span>橙叶 = 波函数负号</span><span>点密 = 概率大</span>' : '');
+  ochCheck();
 }
 function tbl2(rows){ return '<table><tbody>'+rows.map(r=>'<tr><th style="width:8.5em">'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>'; }
 
@@ -11613,6 +11814,86 @@ $('orbrate').onclick=e=>{ const b=e.target.closest('[data-orate]'); if(!b) retur
 document.querySelectorAll('[data-oz]').forEach(b=>b.onclick=()=>{
   const f=b.dataset.oz==='in'?1.28:1/1.28;
   OSC.S.tZoom=clamp(OSC.S.tZoom*f,.35,4.5); OSC.invalidate(); });
+/* ---------------- 10 秒微挑战 ----------------
+   任务只检查 OS 里的控件状态；orbApply 是所有控制变化的必经出口，
+   所以不需要另绑一堆监听器。答对只弹一句原理，不弹长解析。 */
+const OCH = { on:false, i:0, solved:false, timer:null, t0:0, msg:'' };
+const OCH_TASKS = [
+  { t:'切到 2p 的 pz，并打开「节面」',
+    ok:()=>OS.sel==='2p' && OS.ori==='pz' && OS.node,
+    hint:'先选 2p，再点 pz，最后开节面',
+    say:'pz 的节面是 xy 平面；节面方向上概率密度恒为 0。' },
+  { t:'切到 3d 的 dz²，并打开「节面」',
+    ok:()=>OS.sel==='3d' && OS.ori==='dz2' && OS.node,
+    hint:'3d → dz² → 节面',
+    say:'dz² 的节面是一对共顶点的圆锥面，满足 3cos²θ = 1。' },
+  { t:'2p 三个取向同屏，并打开「90% 概率轮廓」',
+    ok:()=>OS.sel==='2p' && OS.ori==='all' && OS.p90 && OS.surf,
+    hint:'2p → 全部 3 个取向 → 90% 概率轮廓',
+    say:'同一能级的三个 p 轨道能量相同，只是空间取向不同（简并轨道）。' },
+  { t:'切到 4f 的 fxyz，只看轮廓面（关掉点云）',
+    ok:()=>OS.sel==='4f' && OS.ori==='fxyz' && !OS.cloud && OS.surf,
+    hint:'4f → fxyz → 关电子云点云',
+    say:'f 能级有 7 个轨道；教材只给数据不给形状，本页属于补充展示。' },
+  { t:'切到 2s —— 它有 1 个球形节面',
+    ok:()=>OS.sel==='2s' && OS.ori==='all',
+    hint:'能级下拉选 2s',
+    say:'径向节面数 = n − l − 1；2s 正好 1 个球形节面。' }
+];
+function ochPaint(){
+  const task=OCH_TASKS[OCH.i];
+  const t=$('orbchaltask'), m=$('orbchalmsg');
+  if(t) t.textContent=(OCH.i+1)+'. '+task.t;
+  if(m) m.innerHTML=OCH.msg || '按题目动控件，判对后自动停下。';
+}
+function ochStop(){ if(OCH.timer){ clearInterval(OCH.timer); OCH.timer=null; } }
+function ochTick(){
+  const page=document.getElementById('pg-orb');
+  if(!page || !page.classList.contains('on')){ ochStop(); return; }
+  const left=Math.max(0,10-(Date.now()-OCH.t0)/1000);
+  const el=$('orbchaltime'); if(el) el.textContent=left.toFixed(1)+'s';
+  if(left<=0.05){
+    ochStop();
+    OCH.msg='时间到：'+OCH_TASKS[OCH.i].hint+'。还可以继续试。';
+    ochPaint();
+  }
+}
+function ochStart(){
+  if(!OCH.on) return;
+  OCH.solved=false; OCH.msg=''; OCH.t0=Date.now();
+  ochStop(); ochPaint();
+  const el=$('orbchaltime'); if(el) el.textContent='10.0s';
+  OCH.timer=setInterval(ochTick,200);
+  ochCheck();
+}
+function ochCheck(){
+  if(!OCH.on || OCH.solved) return;
+  if(!OCH_TASKS[OCH.i].ok()) return;
+  OCH.solved=true; ochStop();
+  const el=$('orbchaltime'); if(el) el.textContent='✓';
+  OCH.msg='<b>对了。</b>'+OCH_TASKS[OCH.i].say;
+  ochPaint();
+}
+function ochOpen(){
+  OCH.on=true;
+  const p=$('orbchal'), b=$('orbchalbtn');
+  if(p) p.style.display='';
+  if(b) b.classList.add('on');
+  ochStart();
+}
+function ochClose(){
+  OCH.on=false; ochStop();
+  const p=$('orbchal'), b=$('orbchalbtn');
+  if(p) p.style.display='none';
+  if(b) b.classList.remove('on');
+}
+function ochNext(){ OCH.i=(OCH.i+1)%OCH_TASKS.length; ochStart(); }
+{
+  const b=$('orbchalbtn'); if(b) b.onclick=()=>OCH.on? ochClose() : ochOpen();
+  const n=$('orbchalnext'); if(n) n.onclick=ochNext;
+  const c=$('orbchalclose'); if(c) c.onclick=ochClose;
+}
+
 buildOri(); orbApply();                    /* 首屏：取向按钮和讲解条都得有内容，不能等用户去点下拉框 */
 
 /* ==================================================================
@@ -14906,7 +15187,10 @@ function drawMb(sc){
      「往哪一套放」这一题要她自己判断，屏幕上不给提示。金色只由位点表那一下点击带来。 */
   if(MB.ghost) S.forEach(s=>{ if(MB.put[s.id]) return; const P=mbPt(s);
     const hot=MB.hl===s.k;
-    sc.sphere(P, .11, '#8fb6e8', '#8fb6e8', {pick:s.id, alpha:.16});
+    sc.sphere(P, .11, '#8fb6e8', '#8fb6e8', {alpha:.16});
+    /* 空位圈只有 0.11 半径，斜视角下指腹很难压中：再放一颗不可见的 1.5 倍碰撞球，
+       只进 Raycaster 的命中表，不画任何像素。 */
+    sc.sphere(P, .165, '#8fb6e8', '#8fb6e8', {pick:s.id, alpha:0});
     screenRing(sc, P, .11, hot? '#ffd166' : 'rgba(180,200,228,.6)',
                hot? 2.2 : 1.15, FRONT-.2, hot? 3 : 1.4);
   });
@@ -14942,7 +15226,7 @@ function renderMb(){
     '） ｜ 要放 '+(x.free? mbTgtSay() : mbLig()+mbFrac(C.want))+
     (x.soft? ' ｜ <b>这一关只数个数</b>' : '')+' ｜ 已过关 '+dn+' / '+MBD.length;
   $('mblv').innerHTML = MBD.map(v=>'<button class="s'+(v.id===MB.lv?' on':'')+(MB.done[v.id]?' done':'')+
-    '" data-mlv="'+v.id+'"><i>'+v.no+'</i>'+v.n+'</button>').join('');
+    '" data-mlv="'+v.id+'"><i>'+v.no+'</i><span class="sfml">'+v.n+'</span></button>').join('');
   /* 位点表：本题那套摊法里空着的个数就是孤对电子的对数；
      两套摊法同屏时按（套，位点类型）分行，行首那颗名字既是读数也是圈选入口。 */
   const keys=[...new Set(C.sites.map(s=>s.k))];
