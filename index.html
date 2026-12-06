@@ -735,6 +735,12 @@ body.big #prboard.fs{--fs:25px;--fs-sm:21px}
   #prboard.fs .pv-bp .pt-note{order:5}
   #prboard.fs .pv-bp .pt-ess{order:6}
   #prboard.fs .pv-bp .pt-go{order:7}
+/* ②③④ 与酸性①②③ 共用外壳（.pv-solo）：结论句在 .bp-ess，右栏只留一张读数卡，
+   所以这几档把右栏排到结论之后，别让它插进图和按键之间 */
+#prboard.fs .pv-solo .bp-ess{order:6}
+#prboard.fs .pv-solo .pt-go{order:7}
+#prboard.fs .pv-solo .pv-side{order:8}
+#prboard.fs .pv-acid svg.prcv{max-height:min(70vh,680px)}
   /* ① 改成一整张单坐标系图之后多了几行（ΔT 一行／温度滑块／气液统计），
      它们不带 order，按上面那条 display:contents 的链会抢到标题前面去。
      这里按 id 把这一档的顺序重新排一遍：标题→ΔT→图→滑块→统计→族开关→一句结论→跳转→读数卡。 */
@@ -921,6 +927,19 @@ body.big #prboard.fs{--fs:25px;--fs-sm:21px}
 .bp-mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;font-size:calc(var(--fs) - 7px)}
 .bp-mini span{border-radius:99px;padding:1px 7px;border:1px dashed rgba(150,180,235,.35)}
 .bp-foot{margin:6px 0 0;font-size:calc(var(--fs) - 8px);color:#7f93b6}
+.bpread .nil{font-style:normal;color:#7f93b6}
+/* ④ 的互动画布：换面板／点分子只做过渡，按「播放汽化的过程」才让两只分子各走一遍 */
+.iv-stage .ivhalo{opacity:.32;transition:opacity .2s var(--ease)}
+.iv-stage .ivhalo.on{opacity:1}
+.iv-stage .ivmol-o,.iv-stage .ivmol-p{transform-box:fill-box;transform-origin:center}
+@keyframes ivRise{0%{transform:translateY(0);opacity:1}55%{transform:translateY(-34px);opacity:.55}100%{transform:translateY(-58px);opacity:0}}
+@keyframes ivShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-5px)}36%{transform:translateX(5px)}54%{transform:translateX(-4px)}72%{transform:translateX(4px)}}
+.iv-stage.ivplay .ivmol-o{animation:ivRise 1s ease-out .05s both}
+.iv-stage.ivplay .ivmol-p{animation:ivShake .7s ease-in-out .95s both}
+/* ② 的实验室：换取代基时箭头、O—H 与极性条平滑改粗细，H⁺ 那一团轻轻往外浮 */
+.lab-ar,.lab-oh,.lab-pol{transition:stroke-width .45s var(--ease),opacity .45s var(--ease),width .45s var(--ease),fill .35s var(--ease)}
+.lab-hp{transform-box:fill-box;transform-origin:center;animation:labHP 1.5s ease-in-out infinite}
+@keyframes labHP{0%,100%{transform:translate(0,0);opacity:.55}50%{transform:translate(5px,-6px);opacity:1}}
 /* 右上角折叠抽屉：默认收起，展开成浮层，不占主页面高度 */
 .bpd-drawer{position:relative;margin-left:auto}
 .pv-bar .bpd-drawer~[data-fs]{margin-left:8px}
@@ -1293,6 +1312,10 @@ body.big #prboard.fs{--fs:25px;--fs-sm:21px}
 .bchip:hover{background:rgba(30,48,88,.75);color:#fff}
 .bchip.on{background:#3a63e8;border-color:#5b81ff;color:#fff;box-shadow:0 2px 10px rgba(58,99,232,.45)}
 .bchip:disabled{opacity:.38;pointer-events:none;box-shadow:none}
+/* 胶囊里的化学式下标：.bchip 是 inline-flex，<sub> 直接当子项会被垂直居中（CCl₄ 的 4 就浮起来）——
+   标签统一包一层 .lb 回到文字流，下标按基线落；这两条是兜底，别删 */
+.bchip .lb{display:inline}
+.bchip sub{line-height:0}
 /* 转速组：自转关掉时整组压暗且不可点，避免学生以为按了没反应 */
 .bseg{display:inline-flex;gap:4px;opacity:.34;pointer-events:none;transition:.15s var(--ease)}
 .bseg.live{opacity:1;pointer-events:auto}
@@ -19748,8 +19771,9 @@ const PRS = {
      切换口径会重排行，行号才认得出来）、灰色参照区有没有被点出来。 */
   ix: { vdw: true, bp: true, ax: 'e', pick: [], ref: false },
   /* ④ 特例边界那一档：案例（0＝P57 羟基苯甲醛／1＝P63 第 10 题羟基苯甲酸）、第 10 题的答案揭没揭、
-     中间那格并排比开没开。案例 B 课本只提问，所以 ans 默认 false，屏上不留沸点方向。 */
-  in: { cs: 0, ans: false, cmp: false },
+     画布摆法（both＝并排／o＝只看邻位／p＝只看对位）、汽化动效播到第几遍。
+     案例 B 课本只提问，所以 ans 默认 false，屏上不留沸点方向。 */
+  in: { cs: 0, ans: false, mode: 'both', play: 0 },
   /* ① 虚拟实验台那一档自己的状态：当前步 st、阶段 ph（idle/adding/added/ask/shaking/done）、
      已完成步 done、预测 pred、回看 view、微观开关 micro、抽屉 drawer、课本气泡 src、动画计时 anim。
      存在这里而不是 DOM 上，因为整块舞台每次 prApply() 都重画；连续画面由 IOL 纯函数按这些离散量推导。 */
@@ -19760,12 +19784,15 @@ const PRS = {
   ig: { ax: 'log', grp: null, cmp: [], src: false },
   /* 酸性 ① 数据呈现那一档：坐标口径（pKa 数值⇄相对酸性强度）、两组聚焦、课本气泡与备课卡开合 */
   ia: { ax: 'pka', grp: null, src: false, prep: true },
-  /* 酸性 ② 本质探究那一档：课本气泡／备课卡、正在放哪一列的动画、连点了哪两列（最多两个，超了挤掉最老的）、
-     口诀轮到第几条。整块舞台每次 prApply() 重画，所以动画一重画就从头流一遍。 */
-  im: { src: false, prep: true, play: null, cmp: [], nk: 0 },
-  /* 酸性 ③ 拓展迁移那一档：简单／进阶、哪几组折起来了、并排对比窗开没开、口诀轮到第几条、
+  /* 酸性 ② 本质探究那一档：现在是一台「取代基拉电子实验室」—— lab 存当前取代基那一行的表行号
+     （PR_LAB 里挑，默认三氯乙酸），play 记播放键按了几次。整块舞台每次 prApply() 重画。 */
+  im: { src: false, prep: true, lab: 5, play: 0, cmp: [] },
+  /* 酸性 ③ 拓展迁移那一档：简单／进阶、哪几组折起来了、并排对比窗开没开、
      出处气泡与备课卡开合。悬停不在这儿——它只改进读数卡，见 PRS.hov。 */
-  ox: { lv: 'simple', fold: {}, cmp: false, nk: 0, src: false, prep: true }
+  ox: { lv: 'simple', fold: {}, cmp: false, nk: 0, src: false, prep: true },
+  /* ②③④ 与酸性①②③ 共用右上角那只抽屉：按档存 { open, tab, src }。
+     tab＝book（课本原话）／prep（备课说明）／src（数值出处）／tab（原表数据），默认收起。 */
+  dw: {},
 };
 const PRV = {
   sol: [['iod', '① 实验探究：碘的溶解与萃取'], ['pair', '② 规律归纳：极性配对与相似相溶'], ['gas', '③ 数据实证：气体溶解度的定量验证']],
@@ -20489,7 +20516,9 @@ function iolRailHTML() {
       else if (ph === 'shaking') { label = '振荡中…'; prio = 'shake'; dis = true; }
       else if (st < 3) { label = '下一步：' + PR_IOD[st].act; prio = 'next'; }
       else { label = '查看实验结论'; prio = 'conc'; }
-      h += '<button type="button" class="bchip on iol-act" data-prio="' + prio + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
+      /* 标签外面再包一层 .lb：.bchip 是 inline-flex，直接塞 <sub> 会被当成 flex 子项居中，
+         CCl₄ 的那个 4 就浮到半空。包一层让它回到文字流里，下标按基线落。 */
+      h += '<button type="button" class="bchip on iol-act" data-prio="' + prio + '"' + (dis ? ' disabled' : '') + '><span class="lb">' + label + '</span></button>';
     }
     h += '<div class="iol-secondary"><button type="button" class="bchip" data-prio="redo"' + (ph === 'adding' || ph === 'shaking' ? ' disabled' : '') + '>重做本步</button>'
       + '<button type="button" class="bchip" data-prio="reset">重置实验</button></div>';
@@ -20939,6 +20968,61 @@ function prHydMount() {
   bpDrawRuler(PRS.sel);
 }
 
+/* ---------- 通用外壳：②③④ 与 酸性①②③ 共用一套「标题＋图＋一句结论＋一张读数卡＋抽屉」 ----------
+   ① 那一档定型之后，其余六档要是各留一套右栏，切档就是换一种版式，
+   学生每切一次都要重新找「哪些字是结论」。这里把那一套抽出来：
+   主屏只放图、按键、一句随选中变化的结论、一张紧凑读数卡；
+   课本原话／讲解顺序／数值出处／原表数据四样全部进右上角抽屉，默认收起。 */
+const PRDW = [['book', '课本原话'], ['prep', '备课说明'], ['src', '数值出处'], ['tab', '原表数据']];
+function prDw(slot) {
+  if (!PRS.dw[slot]) PRS.dw[slot] = { open: false, tab: 'book', src: false };
+  return PRS.dw[slot];
+}
+function prDwHtml(slot, prep) {
+  const d = prDw(slot);
+  const tabs = PRDW.map(x => '<button type="button" class="bchip' + (d.tab === x[0] ? ' on' : '')
+    + '" data-pd="tab" data-v="' + x[0] + '">' + x[1] + '</button>').join('');
+  let body;
+  if (d.tab === 'book') body = prBook();
+  else if (d.tab === 'prep') body = (prep && prep.length ? '<ul class="bpd-l">' + prep.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '')
+    + '<p class="tip">' + prQuote() + '</p>';
+  else if (d.tab === 'src') body = '<div class="srcnote">' + (($('prsrcnote') || {}).innerHTML || '') + '</div>';
+  else body = '<div class="bp-tables">' + (($('prtables') || {}).innerHTML || '') + '</div>';
+  return '<details class="bpd-drawer" id="prdrawer" data-slot="' + slot + '"' + (d.open ? ' open' : '') + '>'
+    + '<summary>教材原话 · 备课与数据<i>▾</i></summary>'
+    + '<div class="bpd-panel"><div class="bpd-tabs">' + tabs + '</div><div class="bpd-body">' + body + '</div></div></details>';
+}
+function prDwMount() {
+  const d = $('prdrawer'); if (!d) return;
+  const slot = d.dataset.slot;
+  d.ontoggle = () => { prDw(slot).open = d.open; };
+}
+/* 抽屉与出处气泡的键：标签页换页、气泡开合，都只动这一档自己的状态 */
+function prDwAct(k, b) {
+  const d = $('prdrawer'); if (!d) return;
+  const st = prDw(d.dataset.slot);
+  if (k === 'tab') st.tab = b.dataset.v;
+  else if (k === 'src') st.src = !st.src;
+  prApply();
+}
+/* 读数卡里那几行「名・值」：右栏只留这一种排版，六个档看起来才是同一套东西 */
+function prKv(k, v, cls) {
+  return '<div class="bp-kv"><span>' + k + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>';
+}
+/* 外壳本身。cfg：id／cls（pv-bp 或 pv-acid）／slot／readId／title／src／pop／body／band／ess／go／read／prep */
+function prSolo(cfg) {
+  const d = prDw(cfg.slot);
+  return '<div class="pv ' + (cfg.cls || 'pv-bp') + '" id="' + cfg.id + '"><div class="pv-main">'
+    + '<div class="pv-bar"><h4>' + cfg.title + '</h4>'
+    + '<span class="pv-src' + (d.src ? ' op' : '') + '"><button type="button" data-pd="src">' + cfg.src + '</button>'
+    + '<span class="pv-pop">' + cfg.pop + '</span></span>'
+    + prDwHtml(cfg.slot, cfg.prep) + prFsBtn() + '</div>'
+    + cfg.body
+    + '<div class="chips hy-band">' + (cfg.band || '') + '</div>'
+    + '<p class="bp-ess">' + cfg.ess + '</p>'
+    + (cfg.go || '')
+    + '</div><div class="pv-side"><div class="pv-card bpread" id="' + cfg.readId + '">' + cfg.read + '</div></div></div>';
+}
 function prHydAct(k, el) {
   if (k === 'fam') {
     const f = el.dataset.k; PRS.fam[f] = !PRS.fam[f];
@@ -20980,14 +21064,25 @@ function prHydAct(k, el) {
     else if (PRS.sel && PRS.sel.slice(0, 2) === 'hb') { pk.push(+PRS.sel.slice(2), i); PRS.sel = null; }
     else PRS.sel = 'hb' + i;
   }
+  else if (k === 'hbax') { PRS.ix.ax = PRS.ix.ax === 'e' ? 'l' : 'e'; PRS.ix.pick = []; }
   else if (k === 'incs') { PRS.in.cs = 1 - PRS.in.cs; PRS.in.ans = false; PRS.sel = null; }
   else if (k === 'inans') PRS.in.ans = !PRS.in.ans;
-  else if (k === 'incmp') { PRS.in.cmp = !PRS.in.cmp; PRS.sel = null; }
+  else if (k === 'inmode') { PRS.in.mode = el.dataset.v; }
+  else if (k === 'inplay') {
+    /* 动效只播一遍：记下这一遍的号，重画时把 .ivplay 挂上去，播完 1.8 s 自己摘掉 ——
+       不去重画整块，学生正盯着的那张读数卡不会闪。 */
+    PRS.in.play = (PRS.in.play || 0) + 1;
+    prApply();
+    setTimeout(() => {
+      PRS.in.play = 0;
+      const w = document.querySelector('#prstage .iv-stage'); if (w) w.classList.remove('ivplay');
+    }, 1800);
+    return;
+  }
   else if (k === 'inpick') {
     /* 触屏没有悬停高亮：点一只分子＝选中（面板描金边＋虚线加粗），再点同一只收回 */
     const s2 = 'in' + el.dataset.i;
     PRS.sel = PRS.sel === s2 ? null : s2;
-    PRS.in.cmp = false;
   }
   prApply();
 }
@@ -21093,72 +21188,58 @@ function prVdwBand() {
   return '<button type="button" class="bchip' + (PRS.iw.pol ? ' on' : '') + '" data-ph="pol" title="把 Ar／CO 那一组放出来或收回去，先只看卤素单质这条主规律">'
     + '<i class="hy-sw" style="background:linear-gradient(90deg,' + PRHYDGB + ',#ff9d4d)"></i>显示极性对照组</button>';
 }
-/* 落点卡：点了谁就说谁；点右组任一根条，顺手把 Ar 与 CO 并排摆出来（这就是「一键对比」） */
-function prVdwSide() {
+/* 右栏唯一那张紧凑读数卡：点谁读谁 */
+function prVdwRead() {
   const cs = prVdwCols(), i = PRS.sel && PRS.sel.slice(0, 3) === 'vdw' ? +PRS.sel.slice(3) : -1;
   const c = cs[i];
   if (!c) {
-    return '<h5 class="o">点图上的任一列</h5><p class="tip">这里给它的 Mr、表 2-7 的范德华力（有这一列才给）、表 2-8 的沸点，和课本的判据。</p>'
-      + (PRS.iw.pol ? '<h5 class="o" style="margin-top:12px">Ar 与 CO 并排看</h5>' + prVdwCmp() : '');
+    return '<h5 class="b">点一根条</h5>'
+      + '<p class="tip">上图是它的相对分子质量，下图是它的沸点。点任意一根条，这里给三个数。</p>'
+      + '<div class="bp-mini"><span style="color:#8fb0ff">卤素单质</span><span style="color:#ff9d4d">极性对照 Ar／CO</span></div>';
   }
-  return '<h5 class="o">' + prF(c.nm) + '｜' + c.pol + '分子</h5>'
-    + '<p class="tip" style="margin-top:0">相对分子质量 <b>' + c.mr + '</b>（由常用相对原子质量现算）。</p>'
-    + '<p class="tip" style="margin-top:6px">范德华力：' + (c.vdw == null ? '<b>表 2-7 没有这一列</b>，课本只用「Mr 越大、力越大」这句话推它'
-      : '<b>' + c.vdw.toFixed(2) + ' kJ·mol⁻¹</b>（表 2-7 原值）') + '。</p>'
-    + '<p class="tip" style="margin-top:6px">沸点：' + (c.bp == null ? '<b>表 2-8 只有卤素单质</b>，这一列课本没印数值'
-      : '<b>' + c.bp + ' ℃</b>（表 2-8 原值）' + (c.mp != null ? '，熔点 ' + c.mp + ' ℃' : '')) + '。</p>'
-    + '<p class="tip" style="margin-top:6px;color:#cbd8f2">' + c.note + '</p>'
-    + (c.g === 1 ? '<div style="margin-top:10px">' + prVdwCmp() + '</div>' : '')
-    + '<button type="button" class="pt-go" data-ph="jump" data-v="hyd">回看 ① 的 ⅣA 基线（同一条规律）→</button>';
+  return '<h5>' + prF(c.nm) + '｜' + c.pol + '分子</h5>'
+    + prKv('相对分子质量', c.mr)
+    + prKv('范德华力', c.vdw == null ? '<i class="nil">表 2-7 无此列</i>' : c.vdw.toFixed(2) + ' kJ·mol⁻¹')
+    + prKv('沸点', c.bp == null ? '<i class="nil">表 2-8 无此列</i>' : c.bp + ' ℃' + (c.mp != null ? '・熔点 ' + c.mp : ''))
+    + '<p class="tip">' + c.note + '</p>'
+    + '<p class="bp-foot">范德华力与沸点是表 2-7／2-8 原值；Mr 由常用相对原子质量算。</p>'
+    + '<button type="button" class="pt-go" data-ph="jump" data-v="hb">③ 更强的分子间作用力 → 氢键 →</button>';
 }
-function prVdwCmp() {
-  const a = prVdwCols().filter(x => x.g === 1);
-  return '<table class="pt-tb"><tr><th></th>' + a.map(x => '<th>' + prF(x.nm) + '</th>').join('') + '</tr>'
-    + '<tr><td>Mr</td>' + a.map(x => '<td>' + x.mr + '</td>').join('') + '</tr>'
-    + '<tr><td>范德华力</td>' + a.map(x => '<td>' + x.vdw.toFixed(2) + '</td>').join('') + '</tr>'
-    + '<tr><td>极性</td>' + a.map(x => '<td>' + x.pol + '</td>').join('') + '</tr>'
-    + '<tr><td>沸点</td>' + a.map(() => '<td>课本未印</td>').join('') + '</tr></table>'
-    + '<p class="tip" style="margin-top:6px">CO 的 Mr 只有 28，比 Ar 的 40 小，范德华力却大一点（8.75 对 8.50）——'
-    + '多出来那部分来自极性，这就是课本 P56 那句「分子的极性越大，范德华力也越大」。</p>';
+/* 一句话结论：跟着选中的那一列变，不选就讲主规律 */
+function prVdwEss() {
+  const cs = prVdwCols(), i = PRS.sel && PRS.sel.slice(0, 3) === 'vdw' ? +PRS.sel.slice(3) : -1;
+  const c = cs[i];
+  if (!c) return '结构相似的分子晶体：<b>Mr 越大 → 范德华力越强 → 熔沸点越高</b>；Mr 相近时，<b>极性分子的力更大</b>。';
+  if (c.g === 1) return prF(c.nm) + '（Mr ' + c.mr + '）的范德华力 <b>' + c.vdw.toFixed(2) + '</b> 比 Ar 的 8.50 还大 —— 多出来的那一份就是<b>极性</b>。';
+  const k = PR_X2.findIndex(x => x[0] === c.nm), nx = PR_X2[k + 1], pv = PR_X2[k - 1];
+  return prF(c.nm) + '：Mr <b>' + c.mr + '</b>、沸点 <b>' + c.bp + ' ℃</b>。'
+    + (nx ? '比 ' + prF(nx[0]) + ' 高、' : '') + (pv ? '比 ' + prF(pv[0]) + ' 低' : '')
+    + ' —— 同族往下 Mr 变大，力变大，沸点跟着升。';
 }
 function prVdwHtml() {
-  const ih = PRS.ih;
-  return '<div class="pv pv-bp"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>范德华力与沸点的对应关系</h4>'
-    + '<span class="pv-src' + (ih.src ? ' op' : '') + '">'
-    + '<button type="button" data-ph="src">对应课本 P56・表 2-7、表 2-8</button>'
-    + '<span class="pv-pop">课本 P56 的原话：<b>「范德华力很弱，比化学键的键能小 1~2 个数量级。相对分子质量越大，范德华力越大；分子的极性越大，范德华力也越大。」</b>'
-    + '表 2-7 只给了五列（Ar 8.50、CO 8.75、HI 26.00、HBr 23.11、HCl 21.14 kJ·mol⁻¹），<b>里面没有 F₂～I₂</b>；'
-    + '表 2-8 只给卤素单质的熔沸点，<b>里面没有 Ar 与 CO</b>。所以这张图左边那组的「因」用 Mr（可算的真数）当轴，右边那组的「果」留空位。'
-    + '课本同一页的思考与讨论问的正是：<b>「怎样解释卤素单质从 F₂到 I₂的熔点和沸点越来越高？」</b></span></span>'
-    + '<span class="pg-cond">上图＝相对分子质量・下图＝沸点/℃・同一列同一种物质</span>' + prFsBtn() + '</div>'
-    + prVdwCv()
-    + '<p class="pt-note">两图共用同一排横坐标：<b>同一种物质上下同色</b>，中间那截同色虚线把「因」和「果」连起来。'
-    + '课本没给的数一律不上图 —— 左组没有范德华力数值（表 2-7 无此列），右组没有沸点（表 2-8 无此列），都画成虚线空位。</p>'
-    + '<div class="chips hy-band">' + prVdwBand() + '</div>'
-    + '<div class="pt-ess"><p><span class="gt">主规律</span>对于<b>组成、结构相似的分子晶体</b>，相对分子质量越大，范德华力越强，熔沸点越高 —— '
-    + '这就是 <button type="button" class="pt-jump" data-ph="jump" data-v="hyd">ⅣA 族基线</button>那条线一路向上的原因。</p>'
-    + '<p><span class="gt">次要影响</span>相对分子质量相近时，分子的极性越强，范德华力越强 —— '
-    + 'CO（Mr 28）的力比 Ar（Mr 40）还大，就是这一条。</p>'
-    + '<p class="pt-ess3">范德华力是分子晶体熔沸点的基础作用力，普遍存在于所有分子之间。</p></div>'
-    + '<button type="button" class="pt-go" data-ph="jump" data-v="hb">③ 更强的分子间作用力 → 氢键（表 2-9）</button>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">范德华力与沸点</h5>'
-    + '<p class="tip"><i class="cw" style="background:#5b81ff"></i><b>主要因素：相对分子质量</b></p>'
-    + '<p class="tip" style="margin-top:4px">前提：分子晶体、组成结构相似。<br>规律：Mr 越大 → 范德华力越大 → 熔沸点越高。<br>'
-    + '例：卤素单质 F₂→I₂、' + prF('HCl') + '→' + prF('HBr') + '→HI、ⅣA 族氢化物、烷烃同系物。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:#ff9d4d"></i><b>次要因素：分子极性</b></p>'
-    + '<p class="tip" style="margin-top:4px">前提：相对分子质量相近。<br>规律：极性分子的范德华力大于非极性分子。<br>例：CO（极性）＞ Ar（非极性）。</p></div>'
-    + '<div class="pv-card">' + prVdwSide() + '</div>'
-    + '<details class="pv-card pv-prep"' + (ih.prep ? ' open' : '') + '><summary data-ph="prep">易错提示<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>「分子量越大沸点越高」<b>有前提</b>：必须是分子晶体、结构相似。不能跨晶体类型比（NaCl 与 ' + prF('I2') + ' 不是一回事），也不能跨结构类型比。</li>'
-    + '<li>范德华力是<b>分子间</b>作用力，比化学键小 1~2 个数量级，<b>不是化学键</b>；沸点看它，稳定性看共价键键能。</li>'
-    + '<li>讲解顺序：先关掉「显示极性对照组」，只留卤素单质那条主系列问「为什么一路向上」；答完再打开对照，问「Mr 小的怎么反而力大」。</li>'
-    + '<li>课本落点：P56 表 2-7、表 2-8 与「思考与讨论：怎样解释卤素单质从 F₂到 I₂的熔点和沸点越来越高」。</li>'
-    + '</ul><p class="tip" style="margin-top:8px">回看氢化物那一屏：点上面结论区的「ⅣA 族基线」。</p></div></details>'
-    + '</div></div>';
+  return prSolo({
+    id: 'vdwlab', slot: 'vdw', readId: 'vdwread',
+    title: '范德华力与沸点的对应关系',
+    src: '对应课本 P56・表 2-7、表 2-8',
+    pop: '课本 P56 原话：<b>「范德华力很弱，比化学键的键能小 1~2 个数量级。相对分子质量越大，范德华力越大；分子的极性越大，范德华力也越大。」</b>'
+      + '表 2-7 只给五列（Ar 8.50、CO 8.75、HI 26.00、HBr 23.11、HCl 21.14），表 2-8 只给卤素单质的熔沸点，'
+      + '两张表各缺一半 —— 所以上图用可算的 Mr 当「因」，左组没有力、右组没有沸点。'
+      + '课本同一页思考与讨论问的正是：<b>「怎样解释卤素单质从 F₂ 到 I₂ 的熔点和沸点越来越高？」</b>',
+    body: prVdwCv(),
+    band: prVdwBand(),
+    ess: prVdwEss(),
+    go: '<button type="button" class="pt-go" data-ph="jump" data-v="hb">③ 更强的分子间作用力 → 氢键（表 2-9）</button>',
+    read: prVdwRead(),
+    prep: [
+      '先关掉「显示极性对照组」，只留卤素单质那条主系列问「为什么一路向上」；答完再打开对照，问「Mr 小的怎么反而力大」。',
+      '前提是<b>分子晶体、组成结构相似</b>：不能跨晶体类型比（NaCl 与 I₂ 不是一回事），也不能跨结构类型比。',
+      '范德华力是<b>分子间</b>作用力，比化学键小 1~2 个数量级，不是化学键；沸点看它，稳定性看共价键键能。',
+      '左组没有范德华力数值（表 2-7 无此列），右组没有沸点（表 2-8 无此列），图上留虚线空位。',
+      '课本落点：P56 表 2-7、表 2-8 与「思考与讨论：怎样解释卤素单质从 F₂ 到 I₂ 的熔点和沸点越来越高」。'
+    ]
+  });
 }
+
 
 /* ---------- ③ 因素二：氢键的定量影响（表 2-9 横向条形图 ＋ 两块量级参照） ---------- */
 /* 表 2-9 六行里只有三行对得上 ① 图上那三颗反常点（(HF)n／冰／NH3）；其余三行是课本给的另外几个例子，
@@ -21223,12 +21304,11 @@ function prHbCv() {
       + '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (T - 6) + '" fill="' + (ix.ref ? '#ffce6e' : '#9fb2d4')
       + '" font-size="10.5" text-anchor="middle">表 2-7 的范德华力 ' + vr[0].toFixed(2) + '~' + vr[1].toFixed(2) + '</text></g>';
   }
-  /* ▌参照二：共价键那一侧。课本只给了「小 1~2 个数量级」这句话、没印数值，所以这条线画在轴外、不带数字。 */
+  /* ▌参照二：共价键那一侧。课本只给了「小 1~2 个数量级」这句话，所以只挂一根不带数字的橙虚线。 */
   if (e) {
     const kx = xE + 14;
     s += '<line x1="' + kx + '" y1="' + T + '" x2="' + kx + '" y2="' + BOT + '" stroke="#ff9d4d" stroke-width="1.4" stroke-dasharray="6 5" opacity=".85"/>';
-    if (!narrow) s += '<text x="' + (W - 8) + '" y="' + (BOT + 34) + '" fill="#ff9d4d" font-size="10.5" text-anchor="end">'
-      + '共价键那一侧：P56・P57 各有一句「比化学键的键能小 1~2 个数量级」，课本没印共价键的具体键能 → 这条线落在轴外</text>';
+    if (!narrow) s += '<text x="' + (kx + 8) + '" y="' + (T - 6) + '" fill="#ff9d4d" font-size="10.5">共价键・强 1~2 个数量级</text>';
   }
   rows.forEach((i, p) => {
     const h = PR_HB[i], y = T + p * rh, bh = narrow ? 20 : 24, by = y + 8;
@@ -21260,10 +21340,9 @@ function prHbCv() {
     }
   });
   if (narrow) {
-    /* 窄屏收掉了标注列与共价键那行长说明，但线还在图上 —— 得给它一句短说明，否则是一根没头没尾的虚线 */
+    /* 窄屏收掉了右侧标注列，但线还在图上 —— 给它一句短说明，别留一根没头没尾的虚线 */
     const caps = [];
-    if (ix.bp) caps.push(['#9fb2d4', '标注那一列窄屏收掉了・点条形，落点卡里有「回 ①」那颗键']);
-    if (e) caps.push(['#ff9d4d', '右边那条橙虚线＝共价键那一侧（课本没印数值）']);
+    if (e) caps.push(['#ff9d4d', '橙虚线＝共价键那一侧（强 1~2 个数量级）']);
     caps.forEach((q2, k) => {
       s += '<text x="' + (W / 2) + '" y="' + (BOT + 30 + k * 16) + '" fill="' + q2[0] + '" font-size="10.5" text-anchor="middle">' + q2[1] + '</text>';
     });
@@ -21273,127 +21352,94 @@ function prHbCv() {
     : '表2-9 某些氢键的键长横向条形图，轴从200 pm 起', s);
 }
 /* 三颗开关长在图下方那一排，跟 ①②同一位置；口径那颗只管条长，不改任何数值 */
+
+/* ③ 的条长口径开关 ＋ 量级对照那颗键 */
 function prHbBand() {
-  const ix = PRS.ix, e = ix.ax === 'e';
-  return '<button type="button" class="bchip' + (ix.vdw ? ' on' : '') + '" data-ph="hbv" title="把表 2-7 那五个范德华力数实际落在的刻度段压在条底下（只在键能这根轴上有）">'
-    + '<i class="hy-sw" style="background:' + PRHYDGB + '"></i>显示范德华力参照</button>'
-    + '<button type="button" class="bchip' + (ix.bp ? ' on' : '') + '" data-ph="hbb" title="把对得上 ① 那三颗反常点的三条挂上标注，标注本身就是回 ① 的按键">'
-    + '<i class="hy-sw" style="background:linear-gradient(90deg,' + PRFAMC.vIA + ',' + PRFAMC.vIIA + ',' + PRFAMC.vVA + ')"></i>显示沸点关联标注</button>'
-    + '<button type="button" class="bchip" data-ph="hbx" title="条长按键能排还是按键长排；切换不会重排数据，只是换了把尺">'
-    + '条长口径＝' + (e ? '键能' : '键长') + '・换成' + (e ? '键长' : '键能') + '</button>'
-    + (e ? '' : '<span class="pg-cond">切到键长这根轴，两块能量参照会收起来（pm 与 kJ·mol⁻¹ 不是同一根轴）</span>');
+  const e = PRS.ix.ax === 'e';
+  return '<button type="button" class="bchip' + (e ? '' : ' on') + '" data-ph="hbax" title="键能／键长是两把尺，条的方向与排序会跟着换">'
+    + '条长口径：<b>' + (e ? '键能' : '键长') + '</b> ⇄ ' + (e ? '换成键长' : '换成键能') + '</button>'
+    + '<button type="button" class="bchip' + (PRS.ix.ref ? ' on' : '') + '" data-ph="hbref" title="表 2-9 与表 2-7 落在同一段刻度上，能不能直接比大小">'
+    + '两张表的量级对照</button>';
 }
-/* 并排对比框：点两条落这里。行号存进 PRS.ix.pick，所以切换口径后这一对不会散 */
-function prHbCmp() {
-  const a = PRS.ix.pick;
-  if (a.length < 2) return '';
-  const d = Math.abs(PR_HB[a[0]][1] - PR_HB[a[1]][1]);
-  const same = PR_HB[a[0]][0] === PR_HB[a[1]][0];
-  return '<table class="pt-tb"><tr><th></th>' + a.map(i => '<th>' + prF(PR_HB[i][0]) + '</th>').join('') + '</tr>'
-    + '<tr><td>键能</td>' + a.map(i => '<td>' + PR_HB[i][1].toFixed(1) + '</td>').join('') + '</tr>'
-    + '<tr><td>键长/pm</td>' + a.map(i => '<td>' + PR_HB[i][2] + '</td>').join('') + '</tr>'
-    + '<tr><td>例子</td>' + a.map(i => '<td>' + prF(PR_HB[i][3]) + '</td>').join('') + '</tr>'
-    + '<tr><td>① 的凸起</td>' + a.map(i => '<td>' + (PRHBH[i] ? '＋' + prHydGap(PRHBH[i]).diff : '课本没这一点') + '</td>').join('') + '</tr></table>'
-    + '<p class="tip" style="margin-top:6px">键能相差 <b>' + d.toFixed(1) + ' kJ·mol⁻¹</b>，键长相差 <b>'
-    + Math.abs(PR_HB[a[0]][2] - PR_HB[a[1]][2]) + ' pm</b>。'
-    + (same ? '这两行写的是<b>同一种氢键</b>（' + PR_HB[a[0]][0] + '），课本给的两个数不一样 —— 同一种氢键在不同物质里本来就不是一个数。' : '')
-    + '再点第三条就换成新的一对。</p>'
-    + '<button type="button" class="bchip" data-ph="hbc" style="margin-top:8px">清掉这一对</button>';
-}
-/* 量级对照：点灰色参照条落这里。这一卡是两张表比出来的实话，不是课本结论 */
-function prHbRef() {
-  if (!PRS.ix.ref) return '';
-  const vr = prVdwRng(), hr = prHbRng();
-  return '<h5 class="o" style="margin-top:12px">两张表的量级对照</h5>'
-    + '<table class="pt-tb"><tr><th></th><th>最小</th><th>最大</th></tr>'
-    + '<tr><td>氢键（表 2-9）</td><td>' + hr[0].toFixed(1) + '</td><td>' + hr[1].toFixed(1) + '</td></tr>'
-    + '<tr><td>范德华力（表 2-7）</td><td>' + vr[0].toFixed(2) + '</td><td>' + vr[1].toFixed(2) + '</td></tr></table>'
-    + '<p class="tip" style="margin-top:6px">单位都是 kJ·mol⁻¹。两段刻度<b>是重叠的</b>：HI 的范德华力 26.00 比表 2-9 里五条氢键都大，'
-    + '最弱那条 N—H···N 只有 5.4，比表 2-7 里最小的 8.50 还小。<b>所以「氢键比范德华力强」这一句不是从这两张表比大小比出来的</b> —— '
-    + '表 2-7 里根本没有 ' + prF('H2O') + '、HF、' + prF('NH3') + '。课本明说的量级只有一条：氢键比化学键小 1~2 个数量级（P57），'
-    + '范德华力同样比化学键小 1~2 个数量级（P56）。至于水为什么沸点高，课本用的是 P57 那句「氢键的存在，大大加强了水分子之间的作用力」，'
-    + '证据是 ① 图上那三颗凸起，不是这两张表。</p>'
-    + '<button type="button" class="bchip" data-ph="hbref" style="margin-top:8px">收掉量级对照</button>';
-}
-/* 落点卡：点一条说一条；点两条换成并排框；量级对照摊开时挂在下面 */
-function prHbSide() {
+/* 右栏唯一那张读数卡：一条时给这一条的三个数据，两条时并排，点量级对照时换表 */
+function prHbRead() {
   const ix = PRS.ix, pk = ix.pick.length;
-  const i = pk >= 2 ? -1 : (PRS.sel && PRS.sel.slice(0, 2) === 'hb' ? +PRS.sel.slice(2) : -1);
-  let h;
+  const i = PRS.sel && PRS.sel.slice(0, 2) === 'hb' ? +PRS.sel.slice(2) : -1;
+  if (pk >= 2) {
+    const a = ix.pick, d = Math.abs(PR_HB[a[0]][1] - PR_HB[a[1]][1]);
+    return '<h5>两条并排比</h5>'
+      + '<table class="pt-tb"><tr><th></th>' + a.map(j => '<th>' + prF(PR_HB[j][0]) + '</th>').join('') + '</tr>'
+      + '<tr><td>键能</td>' + a.map(j => '<td>' + PR_HB[j][1].toFixed(1) + '</td>').join('') + '</tr>'
+      + '<tr><td>键长/pm</td>' + a.map(j => '<td>' + PR_HB[j][2] + '</td>').join('') + '</tr>'
+      + '<tr><td>例子</td>' + a.map(j => '<td>' + prF(PR_HB[j][3]) + '</td>').join('') + '</tr></table>'
+      + '<p class="tip">键能相差 <b>' + d.toFixed(1) + ' kJ·mol⁻¹</b>，键长相差 <b>'
+      + Math.abs(PR_HB[a[0]][2] - PR_HB[a[1]][2]) + ' pm</b>。' + (PR_HB[a[0]][0] === PR_HB[a[1]][0]
+        ? '这两行是同一种氢键，课本给的两个数却不一样。' : '') + '</p>'
+      + '<button type="button" class="bchip" data-ph="hbc">清掉这一对</button>';
+  }
+  if (ix.ref) {
+    const vr = prVdwRng(), hr = prHbRng();
+    return '<h5>两张表的量级对照</h5>'
+      + '<table class="pt-tb"><tr><th></th><th>最小</th><th>最大</th></tr>'
+      + '<tr><td>氢键（表 2-9）</td><td>' + hr[0].toFixed(1) + '</td><td>' + hr[1].toFixed(1) + '</td></tr>'
+      + '<tr><td>范德华力（表 2-7）</td><td>' + vr[0].toFixed(2) + '</td><td>' + vr[1].toFixed(2) + '</td></tr></table>'
+      + '<p class="tip">两段刻度是<b>重叠的</b>：所以「氢键比范德华力强」不是从这两张表比出来的 —— 表 2-7 里没有水、HF、NH₃。</p>'
+      + '<button type="button" class="bchip" data-ph="hbref">收掉对照</button>';
+  }
   if (i >= 0 && PR_HB[i]) {
     const hd = PR_HB[i], fk = PRHBH[i], gp = fk ? prHydGap(fk) : null;
     const nm = PRFAM.filter(x => x[0] === prHbFam(i))[0][1];
-    h = '<h5 class="o">' + prF(hd[0]) + '｜氢由 ' + nm + ' 族原子给出</h5>'
-      + '<p class="tip" style="margin-top:0">键能 <b>' + hd[1].toFixed(1) + ' kJ·mol⁻¹</b>・键长 <b>' + hd[2] + ' pm</b>（表 2-9 原值）。</p>'
-      + '<p class="tip" style="margin-top:6px">代表性例子：' + prF(hd[3]) + '。</p>'
-      + (gp ? '<p class="tip" style="margin-top:6px;color:' + PRFAMC[fk] + '">对应 ① 图上的 ' + prF(gp.nm) + '：高出 ⅣA 基线 <b>' + gp.diff
-        + '</b> 个刻度（刻度是课本图的，不是真实沸点差）。</p>' : '')
-      + '<p class="tip" style="margin-top:6px;color:#cbd8f2">' + hd[4] + '</p>'
-      + (gp ? '<button type="button" class="pt-go" data-ph="jump" data-v="hyd" data-sel="hyd' + fk + '0" data-fam="' + fk
-        + '">回 ① 看 ' + prF(gp.nm) + ' 那颗反常点 →</button>' : '')
-      + (pk >= 2 ? '' : '<p class="tip" style="margin-top:8px;color:#9fb2d4">再点一条，这里换成两条并排比。</p>');
-  } else if (pk >= 2) {
-    h = '<h5 class="o">两条并排比</h5>' + prHbCmp();
-  } else {
-    h = '<h5 class="o">点图上的任一条</h5><p class="tip">这里给它的键能、键长、代表性例子和课本那句判据。'
-      + '连着点两条，这里换成并排对比框。</p>'
-      + '<p class="tip" style="margin-top:6px;color:#9fb2d4">条形右边那三枚「→ 看 ①」是回到 ① 的按键，点它会顺手把那一族和 ⅣA 基线放出来。</p>';
+    return '<h5>' + prF(hd[0]) + '｜氢由 ' + nm + ' 族原子给出</h5>'
+      + prKv('键能', hd[1].toFixed(1) + ' kJ·mol⁻¹')
+      + prKv('键长', hd[2] + ' pm')
+      + prKv('例子', prF(hd[3]))
+      + (gp ? prKv('① 上的凸起', '＋' + gp.diff + ' 刻度', 'up') : '')
+      + '<p class="tip">' + hd[4] + '</p>'
+      + (gp ? '<button type="button" class="pt-go" data-ph="jump" data-v="hyd" data-sel="hyd' + fk + '0" data-fam="' + fk + '">回 ① 看 ' + prF(gp.nm) + ' 那颗反常点 →</button>' : '')
+      + '<p class="bp-foot">再点一条，这里换成两条并排比。</p>';
   }
-  return h + prHbRef();
+  return '<h5 class="b">点一条氢键</h5>'
+    + '<p class="tip">这里给它的键能、键长与课本举的例子；连着点两条换成并排比。</p>'
+    + '<div class="bp-mini"><span style="color:#ffce6e">↑ 条越长＝键能越大</span><span>条内数字＝键长 pm</span></div>';
+}
+function prHbEss() {
+  const ix = PRS.ix, i = PRS.sel && PRS.sel.slice(0, 2) === 'hb' ? +PRS.sel.slice(2) : -1;
+  const hr = prHbRng();
+  if (ix.ax !== 'e') return '切到键长这根轴：条越长＝<b>键长越大</b>，与键能正好反着读 —— 最长的 N—H···N（338 pm）恰好键能最小（5.4）。';
+  if (ix.ref) return '表 2-9（' + hr[0].toFixed(1) + '~' + hr[1].toFixed(1) + '）与表 2-7（' + prVdwRng()[0].toFixed(2)
+    + '~' + prVdwRng()[1].toFixed(2) + '）落在<b>同一段刻度</b>上 —— 两表不能直接比大小，量级只有「比化学键小 1~2 个数量级」这一句。';
+  if (i >= 0 && PR_HB[i]) {
+    const hd = PR_HB[i], fk = PRHBH[i];
+    return prF(hd[0]) + '：键能 <b>' + hd[1].toFixed(1) + ' kJ·mol⁻¹</b>、键长 <b>' + hd[2] + ' pm</b>'
+      + (fk ? '，对应 ① 上 ' + prF(PR_HYD[fk][0][0]) + ' 那一点（＋' + prHydGap(fk).diff + ' 刻度）。' : '，课本没把它画进 ① 那张图。');
+  }
+  return '键能 <b>F—H···F 28.1 ＞ O—H···O 25.9／18.8 ＞ N—H···N 5.4</b>；但 ① 上凸起最高的是 ' + prF('H2O') + ' —— 沸点还看<b>一只分子能搭几条</b>。';
 }
 function prHbHtml() {
-  const ih = PRS.ih, ix = PRS.ix, e = ix.ax === 'e';
+  const ix = PRS.ix, e = ix.ax === 'e';
   const hr = prHbRng(), vr = prVdwRng();
-  return '<div class="pv pv-bp"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>常见氢键的键能与键长</h4>'
-    + '<span class="pv-src' + (ih.src ? ' op' : '') + '">'
-    + '<button type="button" data-ph="src">对应课本 P58・表 2-9（正文在 P57）</button>'
-    + '<span class="pv-pop">表 2-9 在课本 <b>P58 的「资料卡片」</b>里，六行：F—H···F 28.1／O—H···O 18.8／O—H···O 25.9／'
-    + 'N—H···F 20.9／N—H···O 20.9／N—H···N 5.4 kJ·mol⁻¹，键长 255／276／266／268／286／338 pm。脚注：<b>「氢键键长一般定义为 A—H···B 的长度，而不是 H···B 的长度。」</b>'
-    + '正文那三句在 P57：<b>「氢键是除范德华力之外的另一种分子间作用力」</b>、<b>「氢键的存在，大大加强了水分子之间的作用力，使水的熔、沸点较高」</b>、'
-    + '<b>「尽管人们把氢键也称作键，但与化学键比较，氢键属于一种较弱的作用力，比化学键的键能小 1~2 个数量级，不属于化学键。」</b>'
-    + '课本<b>没有</b>印「氢键一般 25~30」「范德华力一般＜10」「共价键 150~800」这三个范围，屏上换成两张表实际印出来的刻度段（氢键 '
-    + hr[0].toFixed(1) + '~' + hr[1].toFixed(1) + '、范德华力 ' + vr[0].toFixed(2) + '~' + vr[1].toFixed(2) + '）。</span></span>'
-    + '<span class="pg-cond">' + (e ? '横轴＝键能 /(kJ·mol⁻¹)・条末端＝键能・条内＝键长/pm' : '横轴＝键长 /pm・这根轴从 200 起') + '</span>' + prFsBtn() + '</div>'
-    + prHbCv()
-    + (e ? '<p class="pt-note">条形按<b>键能</b>从大到小排；末端那枚数是键能，条内那枚是键长（pm）。'
-      + '灰色那一段是<b>表 2-7 五个范德华力数实际落在的刻度</b>（' + vr[0].toFixed(2) + '~' + vr[1].toFixed(2) + '），点它把两张表并排列出来；'
-      + '右边那条橙色虚线代表共价键那一侧 —— 课本只给了「小 1~2 个数量级」这句话，没印数值，所以线画在轴外、不标数。</p>'
-      : '<p class="pt-note">条形按<b>键长</b>从大到小排。这根轴<b>从 200 pm 起、不是从 0</b> —— 条长只比谁长谁短，不能当倍数读。'
-      + '键长与键能是两把尺：表里键长最长的那条（N—H···N 338 pm）恰好是键能最小的那条（5.4）。'
-      + '两块能量参照在这根轴上没有可比的对象，已经收起，切回「键能」口径就有。</p>')
-    + '<div class="chips hy-band">' + prHbBand() + '</div>'
-    + '<div class="pt-ess"><p><span class="gt">量级定位</span>氢键<b>属于一种较弱的作用力，比化学键的键能小 1~2 个数量级，不属于化学键</b>（P57 原话）。'
-    + '范德华力比化学键也小 1~2 个数量级（P56）—— 所以课本那两张表落在<b>同一段刻度</b>上（氢键 ' + hr[0].toFixed(1) + '~' + hr[1].toFixed(1)
-    + '、范德华力 ' + vr[0].toFixed(2) + '~' + vr[1].toFixed(2) + '），'
-    + '<button type="button" class="pt-jump" data-ph="hbref">两张表能不能比大小</button>要看这一点。</p>'
-    + '<p><span class="gt">性质关联</span>课本立住的是 P57 那一句：<b>「氢键的存在，大大加强了水分子之间的作用力，使水的熔、沸点较高。」</b>'
-    + '它的证据是 <button type="button" class="pt-jump" data-ph="jump" data-v="hyd">① 图上那三颗凸起</button>（'
-    + prF('H2O') + ' ＋' + prHydGap('vIA').diff + '、HF ＋' + prHydGap('vIIA').diff + '、' + prF('NH3') + ' ＋' + prHydGap('vVA').diff
-    + ' 个刻度），不是两张表的数字比大小。</p>'
-    + '<p class="pt-ess3">氢键也可以长在一只分子的内部。那时它还抬不抬高沸点？—— 这一问留给 ④。</p></div>'
-    + '<button type="button" class="pt-go" data-ph="jump" data-v="intra">④ 特例边界 → 分子内氢键 vs 分子间氢键（P57 图 2-26／2-27）</button>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">氢键的定量规律</h5>'
-    + '<p class="tip"><i class="cw" style="background:#ffce6e"></i><b>① 键能范围</b></p>'
-    + '<p class="tip" style="margin-top:4px">表 2-9 六条：' + hr[0].toFixed(1) + '~' + hr[1].toFixed(1) + ' kJ·mol⁻¹，最强 F—H···F 28.1、最弱 N—H···N 5.4，差 5.2 倍。'
-    + '同为 O—H···O，冰里 18.8、甲醇乙醇里 25.9 —— <b>同一种氢键在不同物质里不是一个数</b>，所以课本这张表不能背成一个范围。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:' + PRFAMC.vIA + '"></i><b>② 与性质的对应</b></p>'
-    + '<p class="tip" style="margin-top:4px">键能 F—H···F ＞ O—H···O ＞ N—H···N，跟 ① 上三颗凸起的<b>有无</b>同序；但凸起最高的是 '
-    + prF('H2O') + '（＋' + prHydGap('vIA').diff + '）而不是 HF（＋' + prHydGap('vIIA').diff + '）—— 沸点还看<b>一只分子能搭几条</b>：'
-    + '冰里每只水分子的氢键基本用满、排成空旷骨架（所以冰的密度比液态水小），HF 一条最强却搭不出这张网。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:' + PRHYDGB + '"></i><b>③ 本质定位</b></p>'
-    + '<p class="tip" style="margin-top:4px">氢键<b>不是化学键</b>，是除范德华力之外的另一种<b>分子间</b>作用力（P57）；它管熔沸点、溶解度这类物理性质，管不到分子稳不稳定。</p></div>'
-    + '<div class="pv-card">' + prHbSide() + '</div>'
-    + '<details class="pv-card pv-prep"' + (ih.prep ? ' open' : '') + '><summary data-ph="prep">易错提示<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>只有<b>分子间</b>氢键才把分子拉住、抬高沸点。分子内氢键（P57 图 2-26 邻羟基苯甲醛）反而占掉了分子间的位，沸点<b>更低</b> —— 这一条到 ④ 展开。</li>'
-    + '<li>氢键管<b>物理性质</b>；「' + prF('H2O') + ' 比 ' + prF('H2S') + ' 稳定」用的是共价键键能，P62 第 7 题(6) 要求判错。</li>'
-    + '<li>键长是 <b>A—H···B 的全长</b>，不是 H···B（表 2-9 脚注）。所以表里「键长越长、键能越小」这一条趋势读的是整段距离。</li>'
-    + '<li>讲解顺序：先只按条长排一遍序，问「最强那条为什么凸起不是最高」；再点灰色参照条，问「表 2-7 与表 2-9 能不能直接比大小」。</li>'
-    + '<li>课本落点：P58 资料卡片 表 2-9；P57 正文与图 2-25／2-26／2-27。</li>'
-    + '</ul><p class="tip" style="margin-top:8px">切到「键长」口径时两块能量参照会收起：pm 与 kJ·mol⁻¹ 不是同一根轴，硬压在一张图上就是假参照。</p></div></details>'
-    + '</div></div>';
+  return prSolo({
+    id: 'hblab', slot: 'hb', readId: 'hbread',
+    title: '常见氢键的键能与键长',
+    src: '对应课本 P58・表 2-9（正文在 P57）',
+    pop: '表 2-9 在课本 <b>P58 的资料卡片</b>里，六行：F—H···F 28.1／O—H···O 18.8／O—H···O 25.9／'
+      + 'N—H···F 20.9／N—H···O 20.9／N—H···N 5.4 kJ·mol⁻¹，键长 255／276／266／268／286／338 pm。'
+      + '脚注：<b>「氢键键长一般定义为 A—H···B 的长度，而不是 H···B 的长度。」</b>'
+      + 'P57 正文：<b>「氢键是除范德华力之外的另一种分子间作用力」</b>、<b>「氢键的存在，大大加强了水分子之间的作用力，使水的熔、沸点较高」</b>、'
+      + '<b>「与化学键比较，氢键属于一种较弱的作用力，比化学键的键能小 1~2 个数量级，不属于化学键。」</b>',
+    body: prHbCv(),
+    band: prHbBand(),
+    ess: prHbEss(),
+    go: '<button type="button" class="pt-go" data-ph="jump" data-v="intra">④ 特例边界 → 分子内氢键 vs 分子间氢键</button>',
+    read: prHbRead(),
+    prep: [
+      '先只按条长排一遍序，问「最强那条为什么不是 ① 上凸起最高的」；再点「两张表的量级对照」，问「表 2-7 与表 2-9 能不能直接比大小」。',
+      '只有<b>分子间</b>氢键才把分子拉住、抬高沸点；分子内氢键反而占掉分子间的位，沸点更低 —— 这一条到 ④ 展开。',
+      '键长是 <b>A—H···B 的全长</b>，不是 H···B（表 2-9 脚注）；切到键长口径时两块能量参照收起，pm 与 kJ·mol⁻¹ 不是同一根轴。',
+      '氢键管<b>物理性质</b>；「H₂O 比 H₂S 稳定」用的是共价键键能，P62 第 7 题(6) 要求判错。',
+      '课本落点：P58 资料卡片 表 2-9；P57 正文与图 2-25／2-26／2-27。'
+    ]
+  });
 }
 function prRing(cx, cy, r, rot) {
   const p = [];
@@ -21483,168 +21529,134 @@ function prInPara(cx1, cx2, cy, r, grp, col) {
   return { s: a.g + b.g + prInLine(b.don[0], b.don[1], a.acc[0], a.acc[1], { c: col, w: 1.9, d: '5 4', pa: 7, pb: 7 }),
     acc: a.acc, don: b.don, tag: [(a.acc[0] + b.don[0]) / 2 + 8, Math.min(a.acc[1], b.don[1]) - 16] };
 }
-const PRIN_PW = 380, PRIN_PH = 322;
-/* 一只面板：标题＋结构＋沸点方向＋原理。整块用 transform 摆位，窄屏靠 scale 缩，
-   这样两种屏宽共用同一套相对位置，不会出现「窄屏是另一张图」。 */
-function prInPanel(px, py, side, sc) {
-  const c = PR_INC[PRS.in.cs], col = PRIN_C[side], on = PRS.sel === 'in' + side;
-  const known = c.a || PRS.in.ans;
-  const bp = side ? (known ? '分子之间被氢键串起来 → 沸点偏高' : '分子之间能拉起多少？课本没写')
-    : (known ? '分子之间没得拉 → 沸点偏低' : '自己先搭上了，分子之间呢？');
-  let s = '<g transform="translate(' + px + ',' + py + ') scale(' + sc + ')" data-ph="inpick" data-i="' + side + '" style="cursor:pointer">'
-    + '<rect x="0" y="0" width="' + PRIN_PW + '" height="' + PRIN_PH + '" rx="12" fill="' + (on ? 'rgba(255,206,110,.08)' : 'rgba(255,255,255,.03)')
-    + '" stroke="' + (on ? '#ffce6e' : col) + '" stroke-opacity="' + (on ? '.9' : '.45') + '"/>'
-    + '<text x="' + (PRIN_PW / 2) + '" y="26" fill="' + col + '" font-size="13" font-weight="700" text-anchor="middle">'
-    + (side ? '对' : '邻') + prFS(c.nm) + '・' + (side ? '分子间' : '分子内') + '氢键</text>'
-    + '<text x="' + (PRIN_PW / 2) + '" y="44" ' + PRAX + ' font-size="10.5" text-anchor="middle">'
-    + (side ? '氢键跨在两只分子之间' : '氢键长在一只分子的内部') + '</text>';
-  const m = side ? prInPara(108, 272, 150, 26, c.grp, col) : prInOrtho(190, 152, 34, c.grp, col);
-  s += m.s + '<text x="' + m.tag[0].toFixed(1) + '" y="' + m.tag[1].toFixed(1) + '" fill="#9fb2d4" font-size="10" text-anchor="middle">氢键：O—H…O</text>';
-  /* 沸点方向那一行：箭头只表方向，下面那行小字明说这里没有刻度 */
-  s += '<path d="M190 ' + (side ? '232 l0 -17 m-5 6 5 -6 5 6' : '215 l0 17 m-5 -6 5 6 5 -6') + '" stroke="' + col + '" stroke-width="1.9" fill="none"/>'
-    + '<text x="190" y="250" fill="' + col + '" font-size="12" text-anchor="middle">' + bp + '</text>'
-    + '<text x="190" y="266" ' + PRAX + ' font-size="10" text-anchor="middle">课本没印沸点数值・这里只分高低，没有刻度</text>';
-  (side ? c.ex1 : c.ex0).forEach((t, i) => {
-    s += '<text x="190" y="' + (284 + i * 17) + '" fill="#9fb2d4" font-size="11" text-anchor="middle">' + prFS(t) + '</text>';
-  });
-  return s + '</g>';
-}
-/* 中间那一栏：竖向「沸点高低」箭头＋两只空心点＋可点的标注框。
-   箭头没有刻度、点没有数值 —— 这一栏能读的只有「谁高谁低」。 */
-function prInMid(px, py, sc, narrow) {
-  const c = PR_INC[PRS.in.cs], known = c.a || PRS.in.ans;
-  const H = narrow ? 62 : PRIN_PH;
-  let s = '<g transform="translate(' + px + ',' + py + ') scale(' + sc + ')">';
-  if (narrow) {
-    s += '<line x1="14" y1="' + (H / 2) + '" x2="342" y2="' + (H / 2) + '" stroke="#9fb2d4" stroke-width="1.3"/>'
-      + '<path d="M342 ' + (H / 2) + ' l-8 -4 m8 4 l-8 4" stroke="#9fb2d4" stroke-width="1.3" fill="none"/>'
-      + '<text x="14" y="' + (H / 2 - 9) + '" ' + PRAX + ' font-size="10">沸点 →</text>';
-    const bx = 128, by = 8, bw = 100, bh = 46;
-    s += '<g data-ph="incmp" style="cursor:pointer">'
-      + '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="8" fill="' + (PRS.in.cmp ? 'rgba(255,206,110,.14)' : 'rgba(255,255,255,.06)')
-      + '" stroke="' + (PRS.in.cmp ? '#ffce6e' : 'rgba(150,180,235,.35)') + '"/>'
-      + '<text x="' + (bx + bw / 2) + '" y="' + (by + 21) + '" fill="#eaf1ff" font-size="11.5" text-anchor="middle">' + (known ? '邻 ＜ 对' : '谁高？') + '</text>'
-      + '<text x="' + (bx + bw / 2) + '" y="' + (by + 39) + '" ' + PRAX + ' font-size="9.5" text-anchor="middle">' + (known ? '点这并排比' : '点这看判据') + '</text>'
-      + '</g></g>';
-    return s;
+/* ④ 的一块面板：标题＋分子（可播汽化动效）＋氢键高亮圈＋同一把尺的沸点条。
+   整块用 transform 摆位，窄屏靠 scale 缩 —— 两种屏宽共用同一套相对位置。 */
+const IVPW = 448, IVPH = 286;
+function ivPanel(k, x, y, sc, c) {
+  const on = PRS.sel === 'in' + k, col = PRIN_C[k];
+  const known = c.a || PRS.in.ans, P = IVPW, H = IVPH;
+  let s = '<g transform="translate(' + x + ',' + y + ') scale(' + sc + ')" class="ivp ivp' + k + (on ? ' on' : '')
+    + '" data-ph="inpick" data-i="' + k + '" style="cursor:pointer">'
+    + '<rect x="0" y="0" width="' + P + '" height="' + H + '" rx="14" fill="' + (on ? 'rgba(255,206,110,.07)' : 'rgba(255,255,255,.025)')
+    + '" stroke="' + (on ? '#ffce6e' : 'rgba(150,180,235,.26)') + '" stroke-width="' + (on ? 1.6 : 1) + '"/>'
+    + '<text x="20" y="30" fill="' + col + '" font-size="14" font-weight="700">'
+    + (k ? '对位：分子之间搭链' : '邻位：分子内自成环') + '</text>'
+    + '<text x="20" y="49" fill="#8fa6cc" font-size="10.5">'
+    + (k ? '两个取代基在对位，自己够不着自己，只能搭到邻居身上' : '两个取代基在邻位，羟基的 H 正好够得着醛基的 O') + '</text>';
+  const mol = k ? prInPara(142, 292, 168, 32, c.grp, col) : prInOrtho(206, 172, 42, c.grp, col);
+  s += '<g class="ivmol ivmol-' + (k ? 'p' : 'o') + '">' + mol.s + '</g>';
+  /* 氢键那一处套一圈虚线：选中时亮起来，播放时跟着脉动 */
+  const hx = (mol.acc[0] + mol.don[0]) / 2, hy = (mol.acc[1] + mol.don[1]) / 2;
+  s += '<circle class="ivhalo' + (on ? ' on' : '') + '" cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1)
+    + '" r="' + (k ? 24 : 30) + '" fill="none" stroke="#ffce6e" stroke-width="1.4" stroke-dasharray="6 5"/>';
+  /* 汽化那支箭头：分子内那支短，分子间那支长 —— 长度就是「要拆的东西」的多少 */
+  const ax = P - 44, y1 = k ? 196 : 180, y0 = k ? 88 : 116;
+  s += '<line x1="' + ax + '" y1="' + y1 + '" x2="' + ax + '" y2="' + y0 + '" stroke="' + col
+    + '" stroke-width="1.6" stroke-dasharray="5 5"/>'
+    + '<path d="M' + ax + ' ' + (y0 - 9) + ' l-4.5 9 9 0 z" fill="' + col + '"/>'
+    + '<text x="' + ax + '" y="' + (y0 - 15) + '" fill="' + col + '" font-size="10" text-anchor="middle">汽化</text>'
+    + '<text x="' + ax + '" y="' + (y1 + 14) + '" fill="#8fa6cc" font-size="9.5" text-anchor="middle">'
+    + (k ? '先拆链' : '不用拆') + '</text>';
+  /* 沸点条：两块面板同一把尺，条长只分高低 */
+  const bw = P - 92;
+  s += '<text x="20" y="' + (H - 34) + '" fill="#8fa6cc" font-size="10">沸点</text>'
+    + '<rect x="20" y="' + (H - 27) + '" width="' + bw + '" height="12" rx="6" fill="rgba(255,255,255,.06)"/>';
+  if (known) {
+    s += '<rect class="ivbar" x="20" y="' + (H - 27) + '" width="' + (bw * (k ? .88 : .34)).toFixed(1)
+      + '" height="12" rx="6" fill="' + col + '" opacity="' + (on ? '1' : '.82') + '"/>'
+      + '<text x="' + (20 + bw + 8) + '" y="' + (H - 17) + '" fill="' + col + '" font-size="12" font-weight="700">'
+      + (k ? '高' : '低') + '</text>';
+  } else {
+    s += '<rect x="20" y="' + (H - 27) + '" width="' + bw + '" height="12" rx="6" fill="none" stroke="#93a3c4" stroke-dasharray="4 4" opacity=".7"/>'
+      + '<text x="' + (20 + bw + 8) + '" y="' + (H - 17) + '" fill="#93a3c4" font-size="12">？</text>';
   }
-  s += '<text x="60" y="22" fill="#dbe6fb" font-size="11.5" text-anchor="middle">沸点高低</text>'
-    + '<text x="60" y="42" ' + PRAX + ' font-size="9.5" text-anchor="middle">只分・没有刻度</text>';
-  const yLo = 296, yHi = 96;
-  s += '<line x1="60" y1="' + yLo + '" x2="60" y2="58" stroke="#9fb2d4" stroke-width="1.3"/>'
-    + '<path d="M60 54 l-4.5 9 m4.5 -9 l4.5 9" stroke="#9fb2d4" stroke-width="1.3" fill="none"/>';
-  const dot = (y, col, lab, up) => '<circle cx="60" cy="' + y + '" r="5" fill="none" stroke="' + col + '" stroke-width="1.8"/>'
-    + '<text x="60" y="' + (y + (up ? -13 : 21)) + '" fill="' + col + '" font-size="10.5" text-anchor="middle">' + lab + '</text>';
-  s += dot(yLo - 8, PRIN_C[0], known ? '邻' : '邻？') + dot(yHi, PRIN_C[1], known ? '对' : '对？', true);
-  const bx = 6, by = 150, bw = 108, bh = 68;
-  s += '<g data-ph="incmp" style="cursor:pointer">'
-    + '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="8" fill="' + (PRS.in.cmp ? 'rgba(255,206,110,.14)' : 'rgba(255,255,255,.06)')
-    + '" stroke="' + (PRS.in.cmp ? '#ffce6e' : 'rgba(150,180,235,.35)') + '"/>'
-    + '<text x="' + (bx + bw / 2) + '" y="' + (by + 22) + '" fill="#eaf1ff" font-size="12" text-anchor="middle">' + (known ? '邻 ＜ 对' : '谁高？') + '</text>'
-    + '<text x="' + (bx + bw / 2) + '" y="' + (by + 42) + '" ' + PRAX + ' font-size="9.5" text-anchor="middle">课本没印数值</text>'
-    + '<text x="' + (bx + bw / 2) + '" y="' + (by + 60) + '" ' + PRAX + ' font-size="9.5" text-anchor="middle">点这并排比</text>'
-    + '</g></g>';
-  return s;
+  return s + '</g>';
 }
 function prInCv() {
   const st = document.getElementById('prstage');
-  const narrow = (st ? st.clientWidth : 9999) < 560;
-  const c = prInCase();
-  let s = '<text x="10" y="16" ' + PRAX + '>' + (narrow
-    ? '苯环按课本 ' + c.ref + ' 画：虚线＝氢键，实线＝共价键'
-    : '两只分子都按课本 ' + c.ref + ' 的相对位置画：虚线＝氢键，实线＝共价键；苯环只画骨架，环上的碳与氢不标字母') + '</text>';
+  const narrow = (st ? st.clientWidth : 9999) < 620;
+  const c = prInCase(), mode = PRS.in.mode || 'both';
+  const wrap = (w, h, label, body) => '<div class="iv-stage' + (PRS.in.play ? ' ivplay' : '') + '">' + prSvg(w, h, label, body) + '</div>';
   if (narrow) {
-    const k = 356 / PRIN_PW, y1 = 26, ym = y1 + PRIN_PH * k + 6, y2 = ym + 62;
-    s += prInPanel(12, y1, 0, k) + prInMid(12, ym, 1, true) + prInPanel(12, y2, 1, k);
-    return prSvg(380, Math.round(y2 + PRIN_PH * k + 12), '邻' + c.nm + '的分子内氢键与对' + c.nm + '的分子间氢键上下对照图', s);
+    const W = 430, sc = (W - 26) / IVPW, ph = Math.round(IVPH * sc);
+    const list = mode === 'both' ? [0, 1] : [mode === 'o' ? 0 : 1];
+    let s = '', y = 8;
+    list.forEach(k => { s += ivPanel(k, 13, y, sc, c); y += ph + 10; });
+    return wrap(W, y + 2, '邻位分子内氢键与对位分子间氢键的沸点对照图，可播放汽化演示', s);
   }
-  s += prInPanel(12, 40, 0, 1) + prInMid(400, 40, 1, false) + prInPanel(528, 40, 1, 1);
-  return prSvg(920, 40 + PRIN_PH + 26, '邻' + c.nm + '的分子内氢键与对' + c.nm + '的分子间氢键左右对照图，中间那根箭头只分高低没有刻度', s);
+  const W = 930, H = 322;
+  if (mode === 'both') return wrap(W, H, '邻位分子内氢键与对位分子间氢键的沸点对照图，可播放汽化演示',
+    ivPanel(0, 12, 10, 1, c) + ivPanel(1, 470, 10, 1, c));
+  return wrap(W, H, '单看一侧的氢键形式与沸点方向', ivPanel(mode === 'o' ? 0 : 1, (W - IVPW) / 2, 10, 1, c));
 }
-/* 图下方那一排：换案例＋（案例 B）揭晓。开关只长在这一排，#propts 里不放第二份。 */
+/* 图下方那一排：并排／单看＋换案例＋播放汽化＋（案例 B）揭晓 */
 function prInBand() {
-  const c = prInCase(), o = PR_INC[1 - PRS.in.cs];
-  return '<button type="button" class="bchip" data-ph="incs" title="两例是同一对判据：邻位自己搭上、对位只能搭邻居">'
-    + '案例：' + c.nm + ' ⇄ ' + o.nm + '</button>'
-    + (c.a ? '' : '<button type="button" class="bchip' + (PRS.in.ans ? ' on' : '') + '" data-ph="inans" title="课本把这一对出成了练习题，没给答案；揭开才写高低">'
-      + (PRS.in.ans ? '答案已揭开・收回' : '按课本题作答・沸点方向先留「？」') + '</button>')
-    + '<span class="pg-cond">' + (c.a ? '这一例课本给了结论：「前者的沸点低于后者的沸点」' : '这一例课本只提问、没给答案，屏上也不替你补数') + '</span>';
+  const c = prInCase(), o = PR_INC[1 - PRS.in.cs], m = PRS.in.mode || 'both';
+  const chip = (v, t, tip) => '<button type="button" class="bchip' + (m === v ? ' on' : '') + '" data-ph="inmode" data-v="' + v
+    + '" title="' + tip + '">' + t + '</button>';
+  return chip('both', '并排对照', '两只分子左右摆开')
+    + chip('o', '只看邻位', '分子内氢键那一侧')
+    + chip('p', '只看对位', '分子间氢键那一侧')
+    + '<span class="bpsp"></span>'
+    + '<button type="button" class="bchip" data-ph="inplay" title="播一遍汽化的过程：邻位那只不用拆氢键就走了，对位那只先被拽住">播放汽化的过程</button>'
+    + '<button type="button" class="bchip" data-ph="incs" title="两例是同一对判据：邻位自己搭上、对位只能搭邻居">案例：' + c.nm + ' ⇄ ' + o.nm + '</button>'
+    + (c.a ? '' : '<button type="button" class="bchip' + (PRS.in.ans ? ' on' : '') + '" data-ph="inans" title="课本把这一对出成了练习题，没给答案">'
+      + (PRS.in.ans ? '答案已揭开・收回' : '按课本题作答')) ;
 }
-/* 并排对比：点中间那格落这里。四行里没有一行带沸点数字 —— 课本没印。 */
-function prInCmp() {
-  const c = prInCase(), known = c.a || PRS.in.ans;
-  return '<h5 class="o">两列并排比</h5>'
-    + '<table class="pt-tb"><tr><th></th><th>邻</th><th>对</th></tr>'
-    + '<tr><td>氢键长在</td><td>分子内部</td><td>两只分子之间</td></tr>'
-    + '<tr><td>分子之间</td><td>没有氢键</td><td>有氢键</td></tr>'
-    + '<tr><td>沸点</td><td>' + (known ? '偏低' : '课本没写') + '</td><td>' + (known ? '偏高' : '课本没写') + '</td></tr>'
-    + '<tr><td>取代基位置</td><td>邻位</td><td>对位</td></tr></table>'
-    + '<p class="tip" style="margin-top:6px">同一对取代基、同一个分子式，<b>只换了摆位</b>，氢键就从「自己内部」搬到「邻居之间」，沸点结论跟着反着走。'
-    + '沸点<b>高低</b>是课本 ' + c.ref + ' 给的（案例 B 课本只提问），<b>数值课本一句都没印</b> —— 这里也不补。</p>'
-    + '<button type="button" class="bchip" data-ph="incmp" style="margin-top:8px">收掉并排比</button>';
-}
-/* 落点卡：点分子给这一只的详情，点中间换成并排框 */
-function prInSide() {
+/* 右栏唯一那张读数卡 */
+function prInRead() {
   const c = prInCase(), known = c.a || PRS.in.ans;
   const i = PRS.sel === 'in1' ? 1 : PRS.sel === 'in0' ? 0 : -1;
-  if (PRS.in.cmp) return prInCmp();
   if (i < 0) {
-    return '<h5 class="o">点任意一只分子</h5>'
-      + '<p class="tip">这里给那条氢键的给体、受体、分子之间还有没有氢键，以及课本那一句依据。</p>'
-      + '<p class="tip" style="margin-top:6px;color:#9fb2d4">点中间那一格，这里换成两列并排比。</p>';
+    return '<h5 class="b">点一只分子</h5>'
+      + '<p class="tip">虚线就是氢键：左边那条长在<b>一只分子内部</b>，右边那条跨在<b>两只分子之间</b>。点哪只读哪只。</p>'
+      + '<div class="bp-mini"><span style="color:' + PRIN_C[0] + '">邻・分子内</span><span style="color:' + PRIN_C[1] + '">对・分子间</span></div>';
   }
-  return '<h5 class="o">' + (i ? '对' : '邻') + prF(c.nm) + '・' + (i ? '分子间' : '分子内') + '氢键</h5>'
-    + '<p class="tip" style="margin-top:0">给体是羟基的 <b>O—H</b>，受体是' + c.gn + '上的 <b>O</b>；'
-    + (i ? '两者<b>不在同一只分子上</b> —— 虚线跨在分子之间。' : '两者<b>在同一只分子上</b>（邻位刚好够得着）—— 虚线在分子内部闭成一个环。') + '</p>'
-    + '<p class="tip" style="margin-top:6px">分子之间' + (i ? '<b>还有</b>氢键可拉，汽化要多花能量' : '<b>没有</b>氢键可拉，分子内部那条不帮忙') + '。</p>'
-    + '<p class="tip" style="margin-top:6px;color:' + PRIN_C[i] + '">沸点：' + (known ? (i ? '偏高' : '偏低') : '课本没写 —— 第 10 题要你自己判')
-    + (known ? '（没印数值，只印了高低）' : '') + '。</p>'
-    + '<p class="tip" style="margin-top:6px;color:#cbd8f2">课本依据：' + c.ref + '。' + (i ? '「不可能形成分子内氢键，只能在分子间形成氢键。」' : '「在分子内形成了氢键，在分子之间不存在氢键。」') + '</p>';
+  return '<h5>' + (i ? '对' : '邻') + prF(c.nm) + '｜' + (i ? '分子间' : '分子内') + '氢键</h5>'
+    + prKv('给体・受体', '—OH 的 O—H ／ ' + c.gn + ' 的 O')
+    + prKv('氢键长在', i ? '两只分子之间' : '一只分子内部')
+    + prKv('分子之间', i ? '还有氢键可拉' : '没有氢键可拉')
+    + prKv('沸点', known ? (i ? '偏高' : '偏低') : '<i class="nil">课本只提问・没给</i>', known ? (i ? 'up' : 'dn') : '')
+    + '<p class="tip">' + (i
+      ? '汽化先得把这条链拆开，要多花能量 —— 所以沸点高。'
+      : '那条氢键跟着分子一起走，汽化时不用拆，分子之间也没得拉 —— 所以沸点低。') + '</p>'
+    + '<p class="bp-foot">课本 ' + c.ref + '：只印了高低' + (known ? '' : '／只提问') + '，没有沸点数值。</p>';
+}
+function prInEss() {
+  const c = prInCase(), known = c.a || PRS.in.ans;
+  const i = PRS.sel === 'in1' ? 1 : PRS.sel === 'in0' ? 0 : -1;
+  const m = PRS.in.mode || 'both';
+  /* 没点分子但已经「只看某一侧」时，结论就跟着那一侧说 —— 单看模式下屏幕上只有一只分子，
+     再让结论去讲「只换了摆位」就对不上了。 */
+  const side = i >= 0 ? i : (m === 'o' ? 0 : m === 'p' ? 1 : -1);
+  if (side === 0) return '邻位：氢键闭合在<b>分子内部</b>，分子之间没得拉 → 汽化省力，沸点' + (known ? '<b>低</b>。' : '呢？第 10 题要你自己判。');
+  if (side === 1) return '对位：氢键把两只分子<b>串成链</b> → 汽化先拆链，沸点' + (known ? '<b>高</b>。' : '呢？第 10 题要你自己判。');
+  return '同一对取代基、同一个分子式，<b>只换了摆位</b>：邻位自己搭上、对位只能搭邻居 —— 沸点' + (known ? '就一低一高。' : '谁高谁低？');
 }
 function prInHtml() {
-  const ih = PRS.ih, c = prInCase();
-  return '<div class="pv pv-bp pv-in"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>氢键的两种形式对沸点的影响</h4>'
-    + '<span class="pv-src' + (ih.src ? ' op' : '') + '">'
-    + '<button type="button" data-ph="src">对应课本 ' + c.ref + '</button>'
-    + '<span class="pv-pop">P57 正文那一段（案例 A 的全部依据）：<b>「此外，实验还证实，氢键不仅存在于分子之间，有时也存在于分子内。如图 2-26 所示的邻羟基苯甲醛在分子内形成了氢键，在分子之间不存在氢键。对羟基苯甲醛（如图 2-27）不可能形成分子内氢键，只能在分子间形成氢键。因而，前者的沸点低于后者的沸点。」</b>'
-    + 'P63 练习第 10 题（案例 B）：<b>「下图是两种具有相同化学式的有机物——邻羟基苯甲酸和对羟基苯甲酸的结构式。已知它们的沸点相差很大，你认为哪一种沸点较高？如何从氢键的角度来解释？」</b>'
-    + '课本在这两例上<b>一个沸点数值都没印</b>，也没印「196／250／相差 54」那一类数字 —— 所以屏上只画高低、不写数。'
-    + 'P58「科学・技术・社会」还有一句相关的：<b>「生命体中许多大分子内也存在氢键……DNA 双螺旋的两个螺旋链也正是通过氢键相互结合的。」</b></span></span>'
-    + '<span class="pg-cond">左＝分子内氢键・右＝分子间氢键・中间那根箭头只分高低</span>' + prFsBtn() + '</div>'
-    + prInCv()
-    + '<p class="pt-note">两只分子都是<b>同分异构体</b>：分子式一样，只换了 —OH 与 ' + c.gn + ' 的摆位。'
-    + '邻位那条氢键长在<b>分子内部</b>，分子之间反而没得拉；对位自己够不着自己，只能<b>搭到另一只分子上</b>。'
-    + '中间那根箭头<b>没有刻度</b> —— 课本只给了「谁高谁低」这句话，没给数，所以这里连比例都不画。</p>'
-    + '<div class="chips hy-band">' + prInBand() + '</div>'
-    + '<div class="pt-ess"><p><span class="gt">规律边界</span>「氢键升高熔沸点」<b>只对分子间氢键成立</b>。'
-    + '分子间氢键让分子之间多一份拉力，熔沸点升高；分子内氢键把羟基的 H 用在自己身上，<b>占掉了分子间的位置</b>，熔沸点反而低 —— '
-    + '课本 P57 那句「前者的沸点低于后者的沸点」就是这一刀。</p>'
-    + '<p><span class="gt">本质回扣</span>熔沸点高低始终由<b>分子之间总作用力</b>决定，氢键只是这份力里的一项；所以判断的第一步不是「有没有氢键」，而是'
-    + '<b>「这条氢键长在分子内还是分子间」</b>。前面三档讲的沸点反常，'
-    + '<button type="button" class="pt-jump" data-ph="jump" data-v="hyd" data-sel="hydvIA0" data-fams="vIA,vIIA,vVA">全部是分子间氢键</button>顶起来的。</p>'
-    + '<p class="pt-ess3">氢键还管一件与熔沸点无关的事：P58「科学・技术・社会」里，蛋白质的高级结构、DNA 两条链的结合都靠氢键 —— 那是结构问题，熔沸点这一头到此为止。</p></div>'
-    + '<button type="button" class="pt-go" data-ph="mode" data-m="acid">熔沸点四步走完 → 进入「酸性」（表 2-6 的 pKa）</button>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">两类氢键对比</h5>'
-    + '<p class="tip"><i class="cw" style="background:' + PRIN_C[1] + '"></i><b>分子间氢键・长在分子与分子之间</b></p>'
-    + '<p class="tip" style="margin-top:4px">分子之间多一份拉力 → 熔沸点<b>升高</b>。例：' + prF('H2O') + '、HF、' + prF('NH3') + '（① 那三颗凸起）、对' + prF(c.nm) + '。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:' + PRIN_C[0] + '"></i><b>分子内氢键・长在一只分子内部</b></p>'
-    + '<p class="tip" style="margin-top:4px">把 —OH 的 H 用在自己身上，分子之间少一份拉力 → 熔沸点<b>降低</b>。例：邻' + prF(c.nm) + '。</p>'
-    + '<p class="tip" style="margin-top:10px;color:#ffb4ba">误区：只要分子里有 —OH、有氢键，沸点就一定高。</p>'
-    + '<p class="tip" style="margin-top:2px;color:#7fe0b8">正确：只有<b>分子间</b>氢键才抬高熔沸点；长在分子内的那一条反而把它压下去。</p></div>'
-    + '<div class="pv-card">' + prInSide() + '</div>'
-    + '<details class="pv-card pv-prep"' + (ih.prep ? ' open' : '') + '><summary data-ph="prep">易错提示<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>判据只有<b>一条</b>：先看这条氢键<b>长在哪儿</b>。分子内 → 占掉分子间的位 → 熔沸点低；分子间 → 多一份拉力 → 熔沸点高。</li>'
-    + '<li>「分子内氢键使沸点降低」<b>不等于</b>它比没有氢键还低 —— 课本没这么写，屏上也不推。这里能说的只有「比形成分子间氢键的那种低」。</li>'
-    + '<li>案例 B（邻／对羟基苯<b>甲酸</b>）是课本 P63 第 10 题，<b>只问不答</b>。别在屏上替它写答案，让学生用上面那条判据自己判；要核对再按「答案已揭开」。</li>'
-    + '<li>这一档<b>没有任何沸点数值</b>：P57 只印了「前者低于后者」，第 10 题只印了「相差很大」。手册里那组 196／250 ℃ 课本没有，教具里也不放，要给学生具体数得自己带出处。</li>'
-    + '<li>氢键管的是<b>物理性质与高级结构</b>（P58 蛋白质、DNA），管不到分子稳不稳定 —— 那句留给共价键键能。</li>'
-    + '<li>讲解顺序：① 先问「同样一对 —OH 与 ' + c.gn + '，为什么沸点不一样」；② 点两只分子，让学生自己说出氢键长在哪儿；③ 点中间那格并排比收口；④ 换到第 10 题那一对，问「判据要不要改」。</li>'
-    + '<li>课本落点：P57 图 2-26（分子内氢键）、图 2-27（分子间氢键）；P63 练习第 10 题；P58「科学・技术・社会」。</li>'
-    + '</ul><p class="tip" style="margin-top:8px">回看分子间氢键顶起来的三颗凸起：点上面结论区那行「全部是分子间氢键」。</p></div></details>'
-    + '</div></div>';
+  const c = prInCase();
+  return prSolo({
+    id: 'inlab', cls: 'pv-bp pv-solo', slot: 'intra', readId: 'inread',
+    title: '分子内氢键 vs 分子间氢键',
+    src: '对应课本 ' + c.ref,
+    pop: 'P57 正文（案例 A 的全部依据）：<b>「此外，实验还证实，氢键不仅存在于分子之间，有时也存在于分子内。如图 2-26 所示的邻羟基苯甲醛在分子内形成了氢键，在分子之间不存在氢键。'
+      + '对羟基苯甲醛（如图 2-27）不可能形成分子内氢键，只能在分子间形成氢键。因而，前者的沸点低于后者的沸点。」</b>'
+      + 'P63 练习第 10 题（案例 B）：<b>「下图是两种具有相同化学式的有机物——邻羟基苯甲酸和对羟基苯甲酸的结构式。已知它们的沸点相差很大，你认为哪一种沸点较高？如何从氢键的角度来解释？」</b>'
+      + '两例课本都没有印沸点数值。',
+    body: prInCv(),
+    band: prInBand(),
+    ess: prInEss(),
+    go: '<button type="button" class="pt-go" data-ph="mode" data-m="acid">熔沸点四步走完 → 进入「酸性」（表 2-6 的 pKa）</button>',
+    read: prInRead(),
+    prep: [
+      '判据只有一条：先看这条氢键<b>长在哪儿</b> —— 分子内占掉分子间的位、熔沸点低；分子间多一份拉力、熔沸点高。',
+      '「分子内氢键使沸点降低」不等于比没有氢键还低；课本只说「前者低于后者」，屏上不往外推。',
+      '案例 B（邻／对羟基苯<b>甲酸</b>）是 P63 第 10 题，只问不答：先让学生用判据自己判，要核对再按「按课本题作答」。',
+      '这一档不出现沸点数值：P57 只印了高低，第 10 题只印了「相差很大」。',
+      '讲解顺序：先点两只分子各说一遍氢键长在哪儿，再按「播放汽化的过程」让两只分子各走一遍，最后并排看沸点条。',
+      '课本落点：P57 图 2-26／2-27；P63 练习第 10 题；P58「科学・技术・社会」（蛋白质、DNA 里的氢键）。'
+    ]
+  });
 }
 
 /* ==================================================================
@@ -21687,94 +21699,85 @@ function prAcidCv() {
     + '<div class="pg-grid">' + grid + '</div>' + body
     + '<div class="pg-ticks">' + ticks + '</div>';
 }
-function prAcidSide() {
+/* ==================================================================
+   三、酸性（①②③ 共用 prSolo 外壳）
+   ① 表 2-6 的 pKa 条形图不动，只把右栏换成一张读数卡、把自白语收进抽屉。
+   ================================================================== */
+function prAcidRead() {
   const k = PRS.sel;
   if (!k || k.slice(0, 3) !== 'pka') {
-    return '<h5 class="o">先看方向，再看数</h5><ul>'
-      + '<li>上组三条：碳链从甲酸到丙酸一路变<i>长</i>，pKa 从 3.75 到 4.88 一路变<i>大</i>。</li>'
-      + '<li>下组五条：氯从一个到三个，pKa 从 4.76 掉到 0.65；换成氟更低。</li></ul>'
-      + '<p class="tip">点图里任意一条，这里换成那一档的落点与课本判据。</p>';
+    return '<h5 class="b">点一条</h5>'
+      + '<p class="tip">上组是烃基推电子、下组是卤素吸电子。点任意一条，这里给它的 pKa、取代基与一句话判据。</p>'
+      + '<div class="bp-mini"><span style="color:#45b89a">烃基・推电子</span><span style="color:#4263d6">卤素・吸电子</span></div>';
   }
-  const ri = +k.slice(3), mk = PR_AMECH[ri];
-  return prRead()
-    + (mk ? '<button type="button" class="pt-go" data-pa="jump" data-v="mech" data-sel="' + mk + '">到 ② 看这一条的电子往哪边传 →</button>'
-      : '<p class="tip" style="margin-top:6px">② 那一档只做乙酸／三氯乙酸／三氟乙酸三列，这一条在那儿没有对应列。</p>')
-    + (ri === 1 ? '<p class="tip" style="margin-top:6px;color:#ffb45a">乙酸在上下两组里各有一条，那是同一个 4.76：'
-      + '它既是烃基那一组的第二档，也是卤素那一组的起点。</p>' : '');
+  const ri = +k.slice(3), p = PR_PKA[ri], can = PR_LAB.some(x => x.ri === ri);
+  return '<h5>' + p[0] + '｜' + prF(p[1]) + '</h5>'
+    + prKv('pKa', p[2].toFixed(2) + '　越小越强')
+    + prKv('取代基', p[3] === 'r' ? '烃基・推电子' : '卤素・吸电子')
+    + prKv('相对乙酸', '同浓度 c(H⁺) 约 ' + prMX(prMRat(p[2])) + ' 倍')
+    + '<p class="tip">' + p[4].split('。')[0] + '。</p>'
+    + (can ? '<button type="button" class="pt-go" data-pa="jump" data-v="mech" data-lab="' + ri + '">到 ② 看这条的电子往哪边传 →</button>' : '')
+    + '<p class="bp-foot">pKa 是表 2-6 原值；倍数是按 0.1 mol/L 换算出来的。</p>';
+}
+function prAcidEss() {
+  const k = PRS.sel, lin = PRS.ia.ax === 'pka';
+  if (!k || k.slice(0, 3) !== 'pka') {
+    return '同一个羧基，换成不同取代基，酸性差出一整个量级：<b>烃基推电子使酸性减弱，卤素吸电子使酸性增强</b>'
+      + (lin ? '；这根轴上 pKa 越小越强。' : '；换轴后条越长越强。');
+  }
+  const p = PR_PKA[+k.slice(3)];
+  return p[0] + '：pKa <b>' + p[2].toFixed(2) + '</b>，' + (p[3] === 'r'
+    ? '烃基推电子把 O—H 的极性压小 → 酸性弱于甲酸。'
+    : '卤素吸电子把 O—H 的极性顶大 → 酸性强于乙酸。');
 }
 function prAcidHtml() {
   const ia = PRS.ia, lin = ia.ax === 'pka';
-  return '<div class="pv pv-acid"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>常见羧酸的 pKa 与酸性对比</h4>'
-    + '<span class="pv-src' + (ia.src ? ' op' : '') + '">'
-    + '<button type="button" data-pa="src">对应课本 P54・表 2-6</button>'
-    + '<span class="pv-pop">' + PR_ABOOK.map(x => '<b>P' + x[0] + '</b> ' + x[1]).join('<br>') + '</span></span>'
-    + '<span class="ac-warn">pKa 越小 → 酸性越强</span>' + prFsBtn() + '</div>'
-    + '<div class="pg-top"><span class="pg-ax">坐标：'
-    + '<button type="button" data-pa="ax" data-v="pka"' + (lin ? ' class="on"' : '') + '>pKa 数值</button>'
-    + '<button type="button" data-pa="ax" data-v="acid"' + (lin ? '' : ' class="on"') + '>相对酸性强度</button></span></div>'
-    + '<div class="pg-plot ac-plot">' + prAcidCv() + '</div>'
-    + '<div class="chips pg-band">' + PR_AGRP.map(g => '<button type="button" data-pa="grp" data-g="' + g.id + '"'
-      + (ia.grp === g.id ? ' class="on"' : '') + '><i style="background:' + g.cols[g.cols.length - 1] + '"></i>'
+  return prSolo({
+    id: 'pkalab', cls: 'pv-acid pv-solo', slot: 'pka', readId: 'pkaread',
+    title: '常见羧酸的 pKa 与酸性对比',
+    src: '对应课本 P54・表 2-6',
+    pop: PR_ABOOK.map(x => '<b>P' + x[0] + '</b> ' + x[1]).join('<br>'),
+    body: '<div class="pg-top"><span class="pg-ax">坐标：'
+      + '<button type="button" data-pa="ax" data-v="pka"' + (lin ? ' class="on"' : '') + '>pKa 数值</button>'
+      + '<button type="button" data-pa="ax" data-v="acid"' + (lin ? '' : ' class="on"') + '>相对酸性强度</button></span></div>'
+      + '<div class="pg-plot ac-plot">' + prAcidCv() + '</div>',
+    band: PR_AGRP.map(g => '<button type="button" class="bchip" data-pa="grp" data-g="' + g.id + '"'
+      + (ia.grp === g.id ? ' on' : '') + '><i class="hy-sw" style="background:' + g.cols[g.cols.length - 1] + '"></i>'
       + g.bt + '（' + g.rows.length + ' 条）</button>').join('')
-      + (ia.grp ? '<button type="button" class="clr" data-pa="grp" data-g="">两组一起看</button>' : '') + '</div>'
-    + '<p class="pg-cap">条末端那个数是' + (lin
-      ? '表 2-6 的 pKa 原值，轴也是 pKa（0~5）。'
-      : '表 2-6 的 pKa 原值，<b>轴换成 lg Ka</b>（把 pKa 反过来数）——课本只印 pKa，这根轴是它换算出来的，条长与酸性强弱同向。')
-      + '上下两组各自的条只跟自己那组的轴比。</p>'
-    + '<div class="ac-ask"><p>思考：同样是在羧基上引入取代基，为什么烃基和卤素对酸性的影响方向完全相反？</p>'
-      + '<button type="button" class="pt-go" data-pa="jump" data-v="mech">去 ② 看电子往哪边传 →</button></div>'
-    + '<div class="pt-ess"><p><span class="gt">判据基础</span>羧酸的酸性强弱取决于羧基里 <b>O—H 键的极性</b>：'
-      + '极性越强，越易电离出 H<sup>+</sup>，酸性越强。</p>'
-      + '<p><span class="gt">现象总结</span>取代基的种类会改变羧基 O—H 的极性：<button type="button" class="pt-jump" data-pa="grp" data-g="r">烃基</button>使酸性<b>减弱</b>，'
-      + '<button type="button" class="pt-jump" data-pa="grp" data-g="x">卤素</button>使酸性<b>增强</b>。</p>'
-      + '<p class="pt-ess3">回扣这一页那把尺子：结构决定性质 —— 取代基的电子结构沿着 σ 键传下去，最后落在羧基的 O—H 上。</p></div>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">酸性数据规律</h5>'
-    + '<p class="tip" style="margin-top:0;color:#ffb45a"><b>pKa 越小，酸性越强</b>——和数值大小是反着的。</p>'
-    + '<p class="tip" style="margin-top:8px"><i class="cw" style="background:#259b84"></i><b>烃基（推电子）：碳链越长，酸性越弱</b></p>'
-    + '<p class="tip" style="margin-top:3px">丙酸 ＜ 乙酸 ＜ 甲酸（pKa 4.88＞4.76＞3.75）。烷基是推电子基团，碳链越长推电子效应越强。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:#3346b0"></i><b>卤素（吸电子）：数目越多、电负性越大，酸性越强</b></p>'
-    + '<p class="tip" style="margin-top:3px">乙酸 ＜ 一氯乙酸 ＜ 二氯乙酸 ＜ 三氯乙酸 ＜ 三氟乙酸（pKa 4.76→0.23）。卤素是吸电子基团，吸得越狠酸性越强。</p>'
-    + '<p class="tip" style="margin-top:8px;color:#ffce6e">两类取代基，影响方向相反 —— 这一条是本节最易记混的地方。</p></div>'
-    + '<div class="pv-card">' + prAcidSide() + '</div>'
-    + '<details class="pv-card pv-prep"' + (ia.prep ? ' open' : '') + '><summary data-pa="prep">教学提示<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>易错提醒：pKa 与酸性是<b>反比</b>，先立判据再看数；两条规律方向相反（' + PR_AQUOTE + '）。</li>'
-    + '<li>讲解逻辑：先从数据里归纳两条现象，再问「为什么方向相反」，自然过渡到 ② 的电子效应。</li>'
-    + '<li>聚焦用法：讲烃基那一组时点「只看卤素那一组」把另一组压暗，讲完点「两组一起看」还原。</li>'
-    + '<li>课本落点：P54 表 2-6 与那两句解释、P55「随着烃基加长，酸性的差异越来越小」、P65 整理与提升要填的微观解释。</li>'
-    + '</ul></div></details>'
-    + '</div></div>';
+      + (ia.grp ? '<button type="button" class="bchip" data-pa="grp" data-g="">两组一起看</button>' : ''),
+    ess: prAcidEss(),
+    go: '<button type="button" class="pt-go" data-pa="jump" data-v="mech">去 ② 看电子往哪边传 →</button>',
+    read: prAcidRead(),
+    prep: [
+      '易错提醒：pKa 与酸性是<b>反比</b>，先立判据再看数；两条规律方向相反 —— ' + PR_AQUOTE,
+      '条末端那个数一律是表 2-6 的 pKa 原值；切到「相对酸性强度」时轴是 lg Ka（由 pKa 换算，课本没印 Ka），条长与酸性同向。',
+      '上下两组各自的条只跟自己那组的轴比：pKa 那一档条越长越弱，强度那一档条越长越强。',
+      '聚焦用法：讲烃基那一组时点「只看烃基那一组」把另一组压暗，讲完点「两组一起看」还原。',
+      '课本落点：P54 表 2-6 与那两句解释、P55「随着烃基加长，酸性的差异越来越小」、P65 整理与提升要填的微观解释。'
+    ]
+  });
 }
 function prAcidAct(k, b) {
   const ia = PRS.ia;
   if (k === 'ax') ia.ax = b.dataset.v;
-  else if (k === 'src') ia.src = !ia.src;
-  else if (k === 'prep') ia.prep = !ia.prep;
   else if (k === 'grp') { const g = b.dataset.g; ia.grp = !g || ia.grp === g ? null : g; }
-  else if (k === 'jump') { prOff(); PRS.v.acid = b.dataset.v; PRS.sel = b.dataset.sel || null; }
+  else if (k === 'jump') {
+    prOff(); PRS.v.acid = b.dataset.v; PRS.sel = null;
+    if (b.dataset.lab) PRS.im.lab = +b.dataset.lab;
+  }
   prApply();
 }
-/* ② 的三列按 PR_PKA 的行号取数与取色：名字・化学式・pKa・条色全部从 ① 那份来，
-   这样两档之间不会出现「同一物质两个数」或「两个颜色」。乙酸在两群里各有一条，
-   ② 这一列讲的是它作为烃基那一组代表的身份，所以取烃基那一组的条色。 */
 function prAcol(ri) {
   for (const g of PR_AGRP) { const k = g.rows.indexOf(ri); if (k >= 0) return g.cols[k]; }
   return '#5b81ff';
 }
-/* ---------- ② 本质探究：三列对照（结构式层→极性层→酸性结果层） ----------
-   每一列自己就是一张卡，卡的正文用 HTML 摆、只有分子骨架是 SVG：SVG 里的字会跟画布等比缩，
-   窄屏那一档会小到读不动，讲解的话必须留在 HTML 那一层。
-   整块按列宽缩，所以键的粗细／环的半径都按 viewBox 的 300 宽来定，不写死像素。 */
+/* ② 里画三氯乙酸那半张骨架还要用（③ 的并排对比借它），所以这两支留着不动 */
 function prMkArw(x1, x2, y, col, cls) {
   const d = x2 > x1 ? 1 : -1, tx = x2 - d * 9;
   return '<g class="' + cls + '"><line x1="' + x1 + '" y1="' + y + '" x2="' + tx + '" y2="' + y
     + '" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/>'
     + '<polygon points="' + x2 + ',' + y + ' ' + tx + ',' + (y - 5) + ' ' + tx + ',' + (y + 5) + '" fill="' + col + '"/></g>';
 }
-/* 骨架：g—C(=O)—O—H 横着排，三根 σ 键上面各一枚箭头。
-   箭头方向＝共用电子对偏移的方向：+I 整排向右（推向羧基），-I 整排向左（拽向卤素）。 */
 function prMkStruct(m, col) {
   const y = 64, ay = 42, seg = [[62, 106], [134, 176], [206, 236]];
   const ar = seg.map((s, i) => prMkArw(m.dir > 0 ? s[0] : s[1], m.dir > 0 ? s[1] : s[0], ay, col, 'mk-f' + (i + 1))).join('');
@@ -21789,163 +21792,153 @@ function prMkStruct(m, col) {
     + '<text x="190" y="69" class="mk-at">O</text><text x="250" y="69" class="mk-at">H</text>'
     + '</svg>';
 }
-/* 极性层：同一根 O—H 键，画粗一点就是极性大一点——课本没给极性数值，所以这里只比粗细，不写数。 */
-function prMkPol(m, col) {
-  return '<div class="mk-pol"><p class="mk-lab">羧基里的 O—H 被传成什么样</p>'
-    + '<svg class="mk-oh" viewBox="0 0 300 44" role="img" aria-label="键的粗细表示 O—H 极性的大小">'
-    + '<line x1="52" y1="24" x2="248" y2="24" stroke="' + col + '" stroke-width="' + m.t + '" stroke-linecap="round"/>'
-    + '<text x="30" y="31" class="mk-at">O</text><text x="270" y="31" class="mk-at">H</text></svg>'
-    + '<p class="mk-polx">键画得越粗＝极性越大。三列相比，这一列 <b>' + m.pol + '</b>。</p></div>';
-}
-/* ② 哪几列被点中：正常记在 im.cmp 里；从 ① 那颗跳转键进来时只带了一个 PRS.sel，
-   这时把它当成「已经点中一列」，否则跳过来面对的是没有高亮的一屏。
-   换档・换块会把 PRS.sel 清成 null，这一档的对比跟着作废 —— 不会把上一轮的比较留在下一屏。 */
-function prMC() {
-  const ok = k => !!k && k.slice(0, 4) === 'mech';
-  const c = PRS.sel ? PRS.im.cmp.filter(ok) : [];
-  return c.length || !ok(PRS.sel) ? c : [PRS.sel];
-}
-/* 换档・换块・跨档跳转都从这一处走：选中清掉时，② 那一轮的对比必须跟着一起作废。
-   只清 PRS.sel 会留下半截状态——屏上当下一帧是干净的（prMC 认 sel），
-   可学生再点一列，cmp 里那条旧 key 就跟着浮出来，凭空多出一列描金。 */
+/* 换档・换块・跨档跳转都从这一处走：选中清掉时，② 那一轮的对照跟着一起作废 */
 function prOff() { PRS.sel = null; PRS.im.cmp = []; PRS.im.play = null; }
-function prMechCol(i) {
-  const m = PR_MECH[i], p = PR_PKA[m.ri], col = prAcol(m.ri), im = PRS.im, c = prMC();
-  const on = c.indexOf('mech' + i) >= 0, dim = c.length === 2 && !on;
-  return '<div class="mk-col' + (on ? ' on' : '') + (dim ? ' dim' : '') + (im.play === i ? ' play' : '')
-    + '" data-pm="col" data-i="' + i + '">'
-    + '<div class="mk-hd"><b><i class="cw" style="background:' + col + '"></i>' + p[0] + '</b>'
-    + '<span class="mk-tag" style="color:' + col + ';border-color:' + col + '">' + m.tag + '</span>'
-    + '<span class="mk-fml">' + prF(p[1]) + '</span></div>'
-    + prMkStruct(m, col)
-    + '<p class="mk-note">' + m.note + '</p>'
-    + prMkPol(m, col)
-    + '<div class="mk-res"><span class="mk-pkwrap"><b class="mk-pk">' + p[2].toFixed(2) + '</b><i>pKa・课本原值</i></span>'
-    + '<span class="mk-x">' + (i === 0 ? '本档的基准' : '同浓度 c(H+) 约 ' + prMX(prMRat(p[2])) + ' 倍') + '</span></div>'
-    + '<div class="mk-foot">'
-    + '<button type="button" class="bchip" data-pm="play" data-i="' + i + '" title="让三根箭头按传递的次序依次亮起来">'
-    + (im.play === i ? '重新播放' : '播放动画') + '</button>'
-    + '<button type="button" class="pt-go" data-pa="jump" data-v="pka" data-sel="pka' + m.ri + '">回 ① 看这根条 →</button>'
-    + '</div></div>';
+
+/* ---------- ② 取代基拉电子实验室 ----------
+   原来那三列卡（乙酸／三氯乙酸／三氟乙酸）各写一遍结构、各写一遍旁注，三列并排就是三面文字墙。
+   这里换成一台能换「取代基」的仪器：胶囊一按，左边那团换成新的取代基，
+   箭头粗细与 O—H 的极性跟着改，底下 pKa 标尺上那枚指针滑到新位置 —— 一屏只讲一件事：谁把电子拉走了。
+   数据全部来自表 2-6（pKa）与 P54 两句原话；电负性只比大小，不印数值。 */
+const PR_LAB = [
+  { ri: 2, g: 'H', nm: '甲酸', pull: 0, tag: '无取代基' },
+  { ri: 1, g: 'CH3', nm: '乙酸', pull: -1, tag: '推电子' },
+  { ri: 3, g: 'CH2Cl', nm: '氯乙酸', pull: 1, tag: '吸电子' },
+  { ri: 5, g: 'CCl3', nm: '三氯乙酸', pull: 2, tag: '吸电子更强' },
+  { ri: 6, g: 'CF3', nm: '三氟乙酸', pull: 3, tag: '吸电子最强' }
+];
+function prLabCur() {
+  const i = PR_LAB.findIndex(x => x.ri === +PRS.im.lab);
+  return PR_LAB[i >= 0 ? i : 1];
 }
-/* 列间那根箭头只标「换了什么」这一件事，机制那两句话已经写在左右两列自己的旁注里，
-   这里再抄一遍就成了复述屏幕。 */
-function prMkGap(txt) {
-  return '<div class="mk-gap"><svg viewBox="0 0 80 24" role="img" aria-label="往右递进">'
-    + '<line x1="2" y1="12" x2="62" y2="12" class="mk-gapl"/><polygon points="78,12 62,5 62,19" class="mk-gapf"/></svg>'
-    + '<p>' + txt + '</p></div>';
-}
-function prMechCv() {
-  return '<div class="mk-grid">' + prMechCol(0)
-    + prMkGap('换成 ' + prF('Cl3C'))
-    + prMechCol(1)
-    + prMkGap('F 替 Cl')
-    + prMechCol(2) + '</div>';
-}
-function prMechSum() {
-  const nk = PR_MKNK[PRS.im.nk];
-  return '<div class="mk-sum"><p><span class="gt">规律</span>取代基的电子效应沿 σ 键传递，最后落在羧基的 O—H 上：'
-    + '<i class="cw" style="background:#45b89a"></i>推电子（+I）使 O—H 极性变小、酸性减弱；'
-    + '<i class="cw" style="background:#4263d6"></i>吸电子（-I）使极性变大、酸性增强 —— 吸电子能力 F＞Cl。'
-    + '<span class="mk-nk">' + nk + '</span></p>'
-    + '<button type="button" class="bchip" data-pm="nk" title="三条口诀说的是同一件判据，挑一句顺口的">换一条口诀（'
-    + (PRS.im.nk + 1) + '/' + PR_MKNK.length + '）</button></div>';
-}
-function prMechSide() {
-  const c = prMC();
-  if (c.length === 2) {
-    const A = PR_PKA[PR_MECH[+c[0].slice(4)].ri], B = PR_PKA[PR_MECH[+c[1].slice(4)].ri];
-    const s = A[2] <= B[2] ? A : B, w = A[2] <= B[2] ? B : A;
-    return '<h5 class="o">两列对比</h5><p class="qq">' + s[0] + ' 的酸性更强</p>'
-      + '<p class="k">pKa ' + s[2].toFixed(2) + ' 对 ' + w[2].toFixed(2) + '。同浓度 ' + PR_MC + ' mol/L 下 c(H+) 约差 '
-      + prMX(prAH(s[2]) / prAH(w[2])) + ' 倍，Ka 之比约 ' + prMKa(Math.pow(10, Math.abs(s[2] - w[2]))) + '。</p>'
-      + '<div class="note">' + s[0] + ' 的 pKa 小，所以酸性强 —— 这一条跟 ① 那根轴是同一个方向，别把大小读反。</div>'
-      + '<button type="button" class="pt-go" data-pm="clr">清掉对比</button>';
+function prLabCv() {
+  const st = document.getElementById('prstage');
+  const narrow = (st ? st.clientWidth : 9999) < 620;
+  const l = prLabCur();
+  const W = narrow ? 430 : 920, H = narrow ? 292 : 330;
+  const k = Math.max(1, Math.min(1.5, W / Math.max(280, st ? st.clientWidth : W)));
+  const F = v => (v * k).toFixed(1);
+  const col = l.pull > 0 ? '#4263d6' : l.pull < 0 ? '#45b89a' : '#8fa6cc';
+  const pull = Math.abs(l.pull), dir = l.pull < 0 ? -1 : 1;
+  const aw = (2.2 + pull * 2.2).toFixed(1), ao = (0.34 + pull * 0.2).toFixed(2);
+  const oh = (3 + pull * 2.4).toFixed(1);
+  /* 两套坐标：宽屏把整幅铺满 920，窄屏另立一套紧凑位置；两套都是 viewBox 单位，窄屏靠字号反推读得清 */
+  const L = narrow
+    ? { bx: 64, by: 92, br: 30, cx: 188, ox: 244, hx: 312, py: 140, pw: 104, rx0: 24, rx1: 406, ry: 214 }
+    : { bx: 122, by: 122, br: 52, cx: 556, ox: 656, hx: 772, py: 184, pw: 212, rx0: 70, rx1: 850, ry: 272 };
+  const pos = v => L.rx0 + (L.rx1 - L.rx0) * (v / 5);
+  const ax0 = L.bx + L.br + 8, ax1 = L.cx - 26, mid = (ax0 + ax1) / 2;
+  let s = '';
+  /* ▌取代基那一团 */
+  s += '<circle cx="' + L.bx + '" cy="' + L.by + '" r="' + L.br + '" fill="' + col + '1f" stroke="' + col + '" stroke-width="1.6"/>'
+    + '<text x="' + L.bx + '" y="' + (L.by + (narrow ? 4 : 6)) + '" fill="' + col + '" font-size="' + F(narrow ? 12.5 : 17)
+    + '" font-weight="700" text-anchor="middle">' + prFS(l.g) + '</text>'
+    + '<text x="' + L.bx + '" y="' + (L.by + L.br + 15) + '" fill="#9fb2d4" font-size="' + F(9.5) + '" text-anchor="middle">' + l.tag + '</text>';
+  /* ▌σ 骨架（两根 C—C 的接点画成短竖）＋ 骨架上方那条「电子往哪边走」的粗箭头 */
+  s += '<line x1="' + ax0 + '" y1="' + L.by + '" x2="' + (L.cx - 14) + '" y2="' + L.by + '" stroke="#8fa6cc" stroke-width="1.5"/>'
+    + '<line x1="' + (ax0 + (L.cx - 14 - ax0) / 3) + '" y1="' + (L.by - 5) + '" x2="' + (ax0 + (L.cx - 14 - ax0) / 3) + '" y2="' + (L.by + 5) + '" stroke="#8fa6cc" stroke-width="1.5"/>'
+    + '<line x1="' + (ax0 + (L.cx - 14 - ax0) * 2 / 3) + '" y1="' + (L.by - 5) + '" x2="' + (ax0 + (L.cx - 14 - ax0) * 2 / 3) + '" y2="' + (L.by + 5) + '" stroke="#8fa6cc" stroke-width="1.5"/>'
+    + '<line class="lab-ar" x1="' + ax0 + '" y1="' + (L.by - 16) + '" x2="' + (ax1 - 3) + '" y2="' + (L.by - 16) + '" stroke="' + col
+    + '" stroke-width="' + aw + '" stroke-linecap="round" opacity="' + ao + '"/>'
+    + '<path d="M' + ax1 + ' ' + (L.by - 16) + ' l-10 ' + (-6 - pull * 1.5) + ' l0 ' + (12 + pull * 3) + ' z" fill="' + col + '" opacity="' + ao + '"/>'
+    + '<text x="' + mid + '" y="' + (L.by + 24) + '" fill="' + col + '" font-size="' + F(9.5) + '" text-anchor="middle">'
+    + (dir > 0 ? '共用电子对往羧基推' : '共用电子对往卤素拉') + '</text>';
+  /* ▌羧基：C＝O 朝上，C—O—H 朝右（O—H 的粗细就是极性） */
+  const cy = L.by;
+  s += '<line x1="' + L.cx + '" y1="' + (cy - 9) + '" x2="' + L.cx + '" y2="' + (cy - 40) + '" stroke="#8fa6cc" stroke-width="1.7"/>'
+    + '<line x1="' + (L.cx + 6) + '" y1="' + (cy - 9) + '" x2="' + (L.cx + 6) + '" y2="' + (cy - 40) + '" stroke="#8fa6cc" stroke-width="1.7"/>'
+    + '<text x="' + (L.cx + 3) + '" y="' + (cy - 48) + '" fill="#dbe6fb" font-size="' + F(13) + '" text-anchor="middle">O</text>'
+    + '<text x="' + L.cx + '" y="' + (cy + 5) + '" fill="#dbe6fb" font-size="' + F(13) + '" text-anchor="middle">C</text>'
+    + '<line x1="' + (L.cx + 9) + '" y1="' + cy + '" x2="' + (L.ox - 10) + '" y2="' + cy + '" stroke="#8fa6cc" stroke-width="1.7"/>'
+    + '<text x="' + L.ox + '" y="' + (cy + 5) + '" fill="#dbe6fb" font-size="' + F(13) + '" text-anchor="middle">O</text>'
+    + '<line class="lab-oh" x1="' + (L.ox + 10) + '" y1="' + cy + '" x2="' + (L.hx - 9) + '" y2="' + cy
+    + '" stroke="' + (l.pull > 0 ? '#ffce6e' : '#cbd8f2') + '" stroke-width="' + oh + '" stroke-linecap="round"/>'
+    + '<text x="' + L.hx + '" y="' + (cy + 5) + '" fill="#dbe6fb" font-size="' + F(13) + '" text-anchor="middle">H</text>';
+  /* ▌H⁺：吸电子那一侧才把它画成「正在离开」，推电子那一侧不画 */
+  if (l.pull > 0) {
+    const px = L.hx + (narrow ? 26 : 34), py = cy - (narrow ? 34 : 46);
+    s += '<line x1="' + (L.hx + 6) + '" y1="' + (cy - 8) + '" x2="' + (px - 9) + '" y2="' + (py + 9) + '" stroke="#ffce6e" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>'
+      + '<g class="lab-hp"><circle cx="' + px + '" cy="' + py + '" r="' + (narrow ? 10 : 12) + '" fill="rgba(255,206,110,.16)" stroke="#ffce6e" stroke-width="1.2"/>'
+      + '<text x="' + px + '" y="' + (py + 4) + '" fill="#ffce6e" font-size="' + F(9.5) + '" text-anchor="middle">H⁺</text></g>'
+      + '<text x="' + px + '" y="' + (py - (narrow ? 14 : 17)) + '" fill="#ffce6e" font-size="' + F(9) + '" text-anchor="middle">易电离</text>';
   }
-  if (c.length === 1) {
-    return prRead() + '<p class="tip" style="margin-top:7px">再点另一列，这里就换成两列的对比（不用按 Ctrl）。</p>'
-      + '<button type="button" class="pt-go" data-pm="clr" style="margin-top:6px">清掉这一列</button>';
+  /* ▌O—H 极性条：从 O—H 中点垂一条虚线下来，别让人对不上它是哪根键的 */
+  const pmx = (L.ox + L.hx) / 2;
+  s += '<line x1="' + pmx + '" y1="' + (cy + 7) + '" x2="' + pmx + '" y2="' + (L.py - 12) + '" stroke="rgba(150,180,235,.28)" stroke-width="1" stroke-dasharray="3 4"/>'
+    + '<text x="' + (L.ox - 6) + '" y="' + (L.py - 9) + '" fill="#9fb2d4" font-size="' + F(9.5) + '">O—H 极性</text>'
+    + '<rect x="' + (L.ox - 4) + '" y="' + (L.py - 3) + '" width="' + L.pw + '" height="9" rx="4.5" fill="rgba(255,255,255,.07)"/>'
+    + '<rect class="lab-pol" x="' + (L.ox - 4) + '" y="' + (L.py - 3) + '" width="' + (L.pw * (0.16 + (pull + 1) / 4 * 0.8)).toFixed(1)
+    + '" height="9" rx="4.5" fill="' + col + '"/>';
+  /* ▌pKa 标尺：0～5，指针停在当前这条，其余四条留着做参照 */
+  s += '<line x1="' + L.rx0 + '" y1="' + L.ry + '" x2="' + L.rx1 + '" y2="' + L.ry + '" stroke="rgba(150,180,235,.35)" stroke-width="1.3"/>';
+  for (let v = 0; v <= 5; v++) {
+    s += '<line x1="' + pos(v) + '" y1="' + (L.ry - 4) + '" x2="' + pos(v) + '" y2="' + (L.ry + 4) + '" stroke="rgba(150,180,235,.5)"/>'
+      + '<text x="' + pos(v) + '" y="' + (L.ry + 17) + '" fill="#8fa6cc" font-size="' + F(9.5) + '" text-anchor="middle">' + v + '</text>';
   }
-  return '<h5 class="o">这三列怎么读</h5><ul>'
-    + '<li>上面那层看箭头：一枚箭头是一根 σ 键上共用电子对的偏移，三枚连起来才叫「一路传过去」。</li>'
-    + '<li>中间那层看粗细：同一根 O—H，画得越粗＝极性越大，越容易电离出 H<sup>+</sup>。</li>'
-    + '<li>下面那行是 ① 表 2-6 的 pKa 原值，旁边那个倍数是换算出来的，不是课本印的。</li></ul>'
-    + '<p class="tip">点任意一列看它的落点与课本判据；连点两列直接比。</p>';
+  s += '<text x="' + (L.rx0 - 8) + '" y="' + (L.ry - 8) + '" fill="#8fa6cc" font-size="' + F(9.5) + '" text-anchor="end">pKa</text>'
+    + '<text x="' + L.rx1 + '" y="' + (L.ry - 12) + '" fill="#8fa6cc" font-size="' + F(9.5) + '" text-anchor="end">← 越小酸性越强</text>';
+  PR_LAB.forEach(x => {
+    const q = PR_PKA[x.ri][2], on = x.ri === l.ri;
+    s += '<circle cx="' + pos(q) + '" cy="' + L.ry + '" r="' + (on ? 6 : 3.2) + '" fill="' + (on ? '#ffce6e' : 'none')
+      + '" stroke="' + (on ? '#ffce6e' : 'rgba(150,180,235,.45)') + '" stroke-width="1.4"/>'
+      + (on ? '<text x="' + pos(q) + '" y="' + (L.ry + 33) + '" fill="#ffce6e" font-size="' + F(10.5) + '" font-weight="700" text-anchor="middle">' + q.toFixed(2) + '</text>' : '');
+  });
+  return prSvg(W, H, '取代基拉电子实验室：' + prFS(l.g) + ' 对羧基 O—H 极性、H⁺ 电离与 pKa 的影响', s);
+}
+function prLabBand() {
+  return PR_LAB.map(x => '<button type="button" class="bchip' + (PRS.im.lab === x.ri ? ' on' : '')
+    + '" data-pm="lab" data-i="' + x.ri + '" title="换成' + x.nm + '">'
+    + '<i class="hy-sw" style="background:' + (x.pull > 0 ? '#4263d6' : x.pull < 0 ? '#45b89a' : '#8fa6cc') + '"></i>' + x.nm + '</button>').join('');
+}
+function prLabRead() {
+  const l = prLabCur(), p = PR_PKA[l.ri];
+  return '<h5>' + l.nm + '｜' + prF(p[1]) + '</h5>'
+    + prKv('取代基', prF(l.g) + '・' + l.tag)
+    + prKv('pKa', p[2].toFixed(2) + '（越小越强）')
+    + prKv('相对乙酸', 'c(H⁺) 约 ' + prMX(prMRat(p[2])) + ' 倍')
+    + '<p class="tip">' + p[4].split('。')[0] + '。</p>'
+    + '<p class="bp-foot">pKa 是表 2-6 原值；电负性只比大小（F ＞ Cl），不印数值。</p>';
+}
+function prLabEss() {
+  const l = prLabCur();
+  if (l.pull < 0) return prF(l.g) + ' <b>推</b>电子：电子沿 σ 键往羧基这边推，O—H 的极性变小 → pKa 4.76，比甲酸还弱。';
+  if (l.pull === 0) return '羧基上就是 H（甲酸）：没有推也没有拉，<b>pKa 3.75</b> 是这一组里的基准。';
+  if (l.pull === 1) return '一个 Cl 就开始往回拉：电子沿 σ 键被拽向氯，O—H 的极性顶起来 → <b>pKa 2.86</b>。';
+  if (l.pull === 2) return '三根 C—Cl 一起拉：O—H 的极性比氯乙酸更大 → <b>pKa 0.65</b>，H⁺ 更容易走。';
+  return 'F 的电负性比 Cl 大，F—C 的极性比 Cl—C 大 —— 拉得更狠，O—H 的极性最大 → <b>pKa 0.23</b>，本表最强。';
 }
 function prMechHtml() {
-  const im = PRS.im;
-  return '<div class="pv pv-acid pv-mech"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>诱导效应（+I／-I）对羧基 O—H 极性的影响</h4>'
-    + '<span class="pv-src' + (im.src ? ' op' : '') + '">'
-    + '<button type="button" data-pm="src">对应课本 P54—P55</button>'
-    + '<span class="pv-pop">' + PR_ABOOK.map(x => '<b>P' + x[0] + '</b> ' + x[1]).join('<br>') + '</span></span>'
-    + '<span class="ac-warn">沿 σ 键传递・隔一个碳就淡一档</span>' + prFsBtn() + '</div>'
-    + prMechCv()
-    + '<p class="pg-cap">三个化学式左上那枚色块＝① 里同一物质的条色，最下面那行的 pKa 也是表 2-6 的原值。'
-      + '「同浓度 c(H+) 约几倍」是<b>换算出来的</b>：取同一个浓度 ' + PR_MC + ' mol/L，按 Ka=x<sup>2</sup>/(c-x) 解出 c(H+) 再相比 —— '
-      + '这个比值会随浓度变，只用来让学生感到「差了一两个量级」，别当常数记。</p>'
-    + prMechSum()
-    + '<div class="pt-ess"><p><span class="gt">本质</span>诱导效应沿 σ 键传递，改变羧基里 O—H 的极性：'
-      + '极性越大，H 那一端的电子越走得掉，越易电离出 H<sup>+</sup>，pKa 越小、酸性越强。</p>'
-      + '<p><span class="gt">递变</span>两头分开看：吸电子那一头 F＞Cl，所以三氟乙酸压过三氯乙酸；'
-      + '推电子那一头烃基越长推得越多，丙酸 4.88 就比乙酸 4.76 弱一档。'
-      + '<button type="button" class="pt-jump" data-pa="jump" data-v="pka" data-sel="pka6">回到 ① 看三氟乙酸那条 →</button></p>'
-      + '<p class="pt-ess3">回扣这一页那把尺子：结构决定性质 —— ① 里条长的差别，就是这一页三根箭头一路传出来的。</p></div>'
-    + '<div class="ac-ask"><p>下一步：同一把尺子搬到无机含氧酸 —— 中心原子把 O—H 的电子拽得越走，H<sup>+</sup> 越容易掉。</p>'
-      + '<button type="button" class="pt-go" data-pa="jump" data-v="oxa">去 ③ 拓展迁移 →</button></div>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">诱导效应与酸性</h5>'
-    + '<p class="tip" style="margin-top:0;color:#ffb45a"><b>易错：诱导效应讲共用电子对的偏移，不是「谁把电子给了谁」。</b>'
-      + '键还是那根共价键，只是极性变强或变弱。</p>'
-    + '<p class="tip" style="margin-top:9px"><i class="cw" style="background:#45b89a"></i><b>+I・推电子（烃基那一头）</b>：O—H 极性变小，酸性减弱。</p>'
-    + '<p class="tip" style="margin-top:3px">丙酸 ' + PR_PKA[0][2].toFixed(2) + ' ＞ 乙酸 ' + PR_PKA[1][2].toFixed(2)
-      + ' ＞ 甲酸 ' + PR_PKA[2][2].toFixed(2) + '（pKa 越大越弱）。</p>'
-    + '<p class="tip" style="margin-top:10px"><i class="cw" style="background:#3346b0"></i><b>-I・吸电子（卤素那一头）</b>：O—H 极性变大，酸性增强。</p>'
-    + '<p class="tip" style="margin-top:3px">乙酸 ' + PR_PKA[1][2].toFixed(2) + ' → 三氯乙酸 ' + PR_PKA[5][2].toFixed(2)
-      + ' → 三氟乙酸 ' + PR_PKA[6][2].toFixed(2) + '。</p>'
-    + '<p class="tip" style="margin-top:9px;color:#ffce6e">两头方向相反 —— 这一条是本节最容易记混的地方。</p></div>'
-    + '<div class="pv-card">' + prMechSide() + '</div>'
-    + '<details class="pv-card pv-prep pv-note"' + (im.prep ? ' open' : '') + '><summary data-pm="prep">教学提示<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>讲解顺序：① 先指着左列说「这列当基准」；② 各列点一次播放，让箭头按传递次序亮起来；'
-      + '③ 连点中、右两列，右栏当场给出差多少；④ 最后点「回 ① 看这根条」把结论压回数据。</li>'
-    + '<li>口径提醒：「诱导效应／+I／-I」是高考与大学教材的说法，课本 P54 的原话是「推电子基团／推电子效应」，'
-      + '判据完全一样；学生答课本原话一样给分。</li>'
-    + '<li>倍数口径：课本只印 pKa。按 0.1 mol/L 换算，同浓度 c(H+) 约是乙酸的 '
-      + prMX(prMRat(PR_PKA[5][2])) + ' 倍（三氯）／' + prMX(prMRat(PR_PKA[6][2])) + ' 倍（三氟）；'
-      + 'Ka 之比约 ' + prMKa(Math.pow(10, PR_PKA[1][2] - PR_PKA[5][2])) + '／'
-      + prMKa(Math.pow(10, PR_PKA[1][2] - PR_PKA[6][2])) + '，那个跟浓度无关。</li>'
-    + '<li>课本落点：P54 表 2-6 与那两句解释、P55 顶上「随着烃基加长，酸性的差异越来越小」、P65 整理与提升要填的微观解释。</li>'
-    + '</ul></div></details>'
-    + '</div></div>';
+  return prSolo({
+    id: 'mechlab', cls: 'pv-acid pv-solo', slot: 'mech', readId: 'mechread',
+    title: '取代基拉电子实验室',
+    src: '对应课本 P54—P55',
+    pop: PR_ABOOK.map(x => '<b>P' + x[0] + '</b> ' + x[1]).join('<br>'),
+    body: prLabCv(),
+    band: prLabBand(),
+    ess: prLabEss(),
+    go: '<button type="button" class="pt-go" data-pa="jump" data-v="oxa">③ 同一把尺子搬到无机含氧酸 →</button>',
+    read: prLabRead(),
+    prep: [
+      '操作顺序：先按「甲酸」立基准，再按「乙酸」看推电子把 O—H 拉细，然后依次按氯乙酸／三氯乙酸／三氟乙酸看它被拉粗、指针往左滑。',
+      '「诱导效应／+I／-I」是高考与大学教材的说法，课本 P54 的原话是「推电子基团／推电子效应」，判据完全一样，学生答课本原话一样给分。',
+      '倍数口径：按 0.1 mol/L 换算，同浓度 c(H⁺) 约是乙酸的 ' + prMX(prMRat(PR_PKA[5][2])) + ' 倍（三氯）／'
+        + prMX(prMRat(PR_PKA[6][2])) + ' 倍（三氟）；Ka 之比约 ' + prMKa(Math.pow(10, PR_PKA[1][2] - PR_PKA[5][2])) + '／'
+        + prMKa(Math.pow(10, PR_PKA[1][2] - PR_PKA[6][2])) + '，那个跟浓度无关。',
+      '诱导效应讲的是共用电子对的偏移，不是「谁把电子给了谁」：键还是那根共价键，只是极性变强或变弱。',
+      '课本落点：P54 表 2-6 与那两句解释、P55 顶上「随着烃基加长，酸性的差异越来越小」、P65 整理与提升要填的微观解释。'
+    ]
+  });
 }
 function prMechAct(k, b) {
   const im = PRS.im;
-  if (k === 'src') im.src = !im.src;
-  else if (k === 'prep') im.prep = !im.prep;
-  else if (k === 'nk') im.nk = (im.nk + 1) % PR_MKNK.length;
-  else if (k === 'play') im.play = +b.dataset.i;
-  else if (k === 'clr') { im.cmp = []; PRS.sel = null; }
-  else if (k === 'col') {
-    /* 从 ① 跳过来的那一列只存在 PRS.sel 里，先把它落进 cmp，点第二列时第一列才不会凭空消失 */
-    if (!im.cmp.length) im.cmp = prMC().slice();
-    const key = 'mech' + b.dataset.i, j = im.cmp.indexOf(key);
-    if (j >= 0) { im.cmp.splice(j, 1); if (PRS.sel === key) PRS.sel = null; }
-    else {
-      im.cmp.push(key);
-      if (im.cmp.length > 2) { const old = im.cmp.shift(); if (PRS.sel === old) PRS.sel = null; }
-      PRS.sel = key;
-    }
-  }
+  if (k === 'lab') im.lab = +b.dataset.i;
+  else if (k === 'labplay') im.play = (im.play || 0) + 1;
   prApply();
 }
-/* ---------- ③ 拓展迁移：无机含氧酸（按非羟基氧数 n 分四组） ----------
-   条长这把尺子只到 n 那一层：n 相同就等长，组内的差别交给「中心原子电负性」去讲，
-   不拿外部 pKa 把条长短长短短排一遍 —— 课本这一目里一个 pKa 都没印。
-   色阶跟 ② 那三支条同源（绿→蓝→深蓝），n 越多颜色越深，与「吸电子越强颜色越深」一个方向。 */
+
+/* ---------- ③ 拓展迁移：无机含氧酸（按非羟基氧数 n 分四组） ---------- */
 const PR_OXC = ['#8fd0be', '#45b89a', '#4263d6', '#3346b0'];
 function prOxRows(n) { const o = []; PR_OXA.forEach((a, i) => { if (a[2] === n) o.push(i); }); return o; }
-/* 任意方向的箭头：末端收 8 单位给箭头让位，头是三角形。虚线的那几枚专门表「电子被拽走」。 */
 function prArw(x1, y1, x2, y2, col, cls, dash) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1;
   const ux = dx / L, uy = dy / L, hx = x2 - ux * 8, hy = y2 - uy * 8, px = -uy, py = ux;
@@ -21955,8 +21948,6 @@ function prArw(x1, y1, x2, y2, col, cls, dash) {
     + (hx + px * 4.6).toFixed(1) + ',' + (hy + py * 4.6).toFixed(1) + ' '
     + (hx - px * 4.6).toFixed(1) + ',' + (hy - py * 4.6).toFixed(1) + '" fill="' + col + '"/></g>';
 }
-/* 结构示意：中心原子在中间，非羟基氧排在左边（一枚拽电子的箭头对应一枚 O），
-   右边只画一根代表性的羟基 —O—H —— 几元酸看化学式，这张图只管「电子被拽到哪儿去了」。 */
 function prOxStruct(n, m, sym, col) {
   const RX = 150, RY = 66, sl = [[150, 24], [92, 66], [150, 108]];
   const use = n === 1 ? [sl[1]] : n === 2 ? [sl[0], sl[2]] : n === 3 ? sl : [];
@@ -21982,7 +21973,6 @@ function prOxStruct(n, m, sym, col) {
     + '，右边一根羟基 O—H 被带动"><text x="' + RX + '" y="' + (RY + 8) + '" class="mk-at ox-r">' + sym + '</text>'
     + s + '</svg>';
 }
-/* 每一行：左边化学式＋改写式，条长按 n 走四格，条尾那个词就是它自己的档位 */
 function prOxRow(i) {
   const a = PR_OXA[i], n = a[2], w = ((n + 1) / 4 * 100).toFixed(2), on = PRS.sel === 'oxa' + i;
   return '<div class="pg-row' + (on ? ' on' : '') + '" data-prsel="oxa' + i + '">'
@@ -22001,25 +21991,13 @@ function prOxGrp(n) {
     + (fold ? '' : '<p class="ox-gnote">' + g[2] + '</p><div class="ox-rows">'
       + rows.map(i => prOxRow(i)).join('') + '</div>') + '</div>';
 }
-/* 顶部那条五段链：用词与 ② 那三列讲的是同一件事（吸电子→正电性→O—H 极性→酸性），
-   ② 那边是三列对照、没有这条横排链，所以这里是 ③ 自己画的一份，措辞别改出口径。 */
 function prOxFlow() {
   const st = ['非羟基氧 n 增多', '中心原子正电性升高', '吸电子诱导效应增强', '羟基 O—H 极性增大', '酸性增强'];
   const ar = '<svg class="ox-fa" viewBox="0 0 18 12" aria-hidden="true"><line x1="1" y1="6" x2="11" y2="6" class="mk-gapl"/>'
     + '<polygon points="17,6 11,2 11,10" class="mk-gapf"/></svg>';
   return '<div class="ox-flow"><span class="ox-flowl">这一档用的还是 ② 那条链：</span>'
-    + st.map((t, i) => (i ? ar : '') + '<b>' + t + '</b>').join('')
-    + '<button type="button" class="pt-jump" data-pa="jump" data-v="mech" data-sel="mech1">回 ② 看这条链怎么来的 →</button></div>';
+    + st.map((t, i) => (i ? ar : '') + '<b>' + t + '</b>').join('') + '</div>';
 }
-function prOxSum() {
-  const ox = PRS.ox, nk = PR_OXKOU[ox.nk];
-  return '<div class="mk-sum"><p><span class="gt">核心判据</span>同一中心原子的含氧酸，非羟基氧 n 越大酸性越强；'
-    + '本质是中心原子正电性升高，对羟基 O—H 的吸电子效应增大。'
-    + '<span class="mk-nk">' + nk + '</span></p>'
-    + '<button type="button" class="bchip" data-po="nk" title="三条口诀说的是同一件判据，挑一句顺口的">换一条口诀（'
-    + (ox.nk + 1) + '/' + PR_OXKOU.length + '）</button></div>';
-}
-/* 进阶那一档才露面的两条：n 相同时的次规律、以及「先改写再数 n」的陷阱 */
 function prOxAdv() {
   if (PRS.ox.lv !== 'adv') return '';
   return '<div class="ox-adv"><p class="ox-advh">进阶・n 数对之前，先把它改写对</p>'
@@ -22028,7 +22006,6 @@ function prOxAdv() {
     + '<p class="ox-advn"><b>n 相同时看中心原子</b>：电负性越大越酸。' + prF('HClO') + ' ＞ ' + prF('HBrO')
       + '（图 1-23：Cl 3.0 ＞ Br 2.8）。但这条走到 n＝2 就分不出高低了 —— 硝酸和硫酸都强到第一级基本全电离。</p></div>';
 }
-/* 并排对比：左边直接借 ② 那一列的骨架图，右边用同一套画法画硫酸，谁也不用重画一遍 */
 function prOxCmp() {
   if (!PRS.ox.cmp) return '';
   const m = PR_MECH[1], col = prAcol(m.ri);
@@ -22038,7 +22015,31 @@ function prOxCmp() {
     + '<div class="ox-cmpc"><h6>无机这头・硫酸</h6>' + prOxStruct(2, 2, 'S', PR_OXC[2])
     + '<p>两枚非羟基氧把中心原子 S 拽成正电性，落点还是羟基那根 O—H。</p></div></div>'
     + '<p class="ox-cmpx">左边三枚 Cl，右边两枚 O —— 都是把中心原子的电子往外拽的东西，'
-    + '拽到最后都落在同一根 <b>O—H</b> 上。所以「卤素越多越酸」和「非羟基氧越多越酸」不是两条规律，是同一条换了个名字。</p></div>';
+    + '拽到最后都落在同一根 <b>O—H</b> 上。</p></div>';
+}
+function prOxRead(k) {
+  if (!k || k.slice(0, 3) !== 'oxa') {
+    return '<h5 class="b">点一条</h5>'
+      + '<p class="tip">条长只按 n 走，一格一枚非羟基氧。点任意一条，这里给它的改写式、档位与那一句话。</p>'
+      + '<div class="bp-mini"><span>n 越大越酸</span><span>n 相同看中心原子</span></div>';
+  }
+  const a = PR_OXA[+k.slice(3)];
+  return '<h5>' + prF(a[0]) + '｜n＝' + a[2] + '・' + a[3] + '</h5>'
+    + prKv('改写式', prF(a[1]))
+    + prKv('中心原子', a[4] + '・价态 ' + a[5])
+    + (a[7] ? prKv('注意', '<i class="nil">' + a[7] + '</i>') : '')
+    + '<p class="tip">' + a[6] + '</p>'
+    + '<p class="bp-foot">这一目不在课本 §2.3 里，整档是【拓展】；屏上不印 pKa 数值。</p>';
+}
+function prOxEss() {
+  const k = PRS.sel;
+  if (!k || k.slice(0, 3) !== 'oxa') {
+    return '非羟基氧越多，中心原子被拽得越正、羟基 O—H 的极性越大 → <b>酸性越强</b>：'
+      + prF('HClO4') + ' ＞ ' + prF('H2SO4') + ' ＞ ' + prF('H3PO4') + ' ＞ ' + prF('H4SiO4') + '。';
+  }
+  const a = PR_OXA[+k.slice(3)];
+  return prF(a[0]) + '：n＝' + a[2] + '，' + (a[2] ? '有 ' + a[2] + ' 枚非羟基氧在拽电子' : '没有非羟基氧')
+    + ' → ' + a[3] + '。' + (a[7] ? '注意：' + a[7] + '。' : '');
 }
 function prOxaHtml() {
   const ox = PRS.ox, adv = ox.lv === 'adv';
@@ -22047,89 +22048,40 @@ function prOxaHtml() {
     grid += '<i style="left:' + (k * 25) + '%"></i>';
     ticks += '<b style="left:' + ((k - 0.5) * 25) + '%">n＝' + (k - 1) + '</b>';
   }
-  return '<div class="pv pv-acid pv-oxa"><div class="pv-main">'
-    + '<div class="pv-bar"><h4>无机含氧酸的酸性规律</h4>'
-    + '<span class="pv-src' + (ox.src ? ' op' : '') + '">'
-    + '<button type="button" data-po="src">这一目的出处</button>'
-    + '<span class="pv-pop">课本 §2.3 没有这一目 —— 本节正文只到<b>「三、分子的手性」</b>为止，目录、整理与提升、名词索引里也查过。'
-    + '下面这条 n 规则和四档分级属高考／大学口径，<b>别当成教材结论</b>；「非高考正文必考」就是这个意思。</span></span>'
-    + '<span class="ac-warn">跟羧酸比的是同一根键：羟基 O—H 的极性</span>' + prFsBtn() + '</div>'
-    + prOxFlow()
-    + '<div class="pg-top"><span class="pg-ax">模式：'
-    + '<button type="button" data-po="lv" data-v="simple"' + (adv ? '' : ' class="on"')
-    + ' title="只讲 n 这一条主规律">简单</button>'
-    + '<button type="button" data-po="lv" data-v="adv"' + (adv ? ' class="on"' : '')
-    + ' title="补上 n 相同时的电负性，和「先改写再数 n」那两个陷阱">进阶</button></span></div>'
-    + '<div class="pg-plot ox-plot"><div class="pg-grid">' + grid + '</div>'
-    + PR_OXGRP.map(g => prOxGrp(g[0])).join('')
-    /* 刻度行必须在 .pg-plot 里面：--labw 是画在 .pg-plot.ox-plot 身上的，
-       放到外面这一行就退回整幅宽，四档刻度跟条子的起点错开 —— 溶解性③ 那 132px 就是这么来的。 */
-    + '<div class="pg-ticks">' + ticks + '</div></div>'
-    + '<p class="pg-cap">条长只到 <b>n</b> 这一层：一格一枚非羟基氧，<b>n 相同的条一样长</b> —— 组内谁强看中心原子电负性'
-    + (adv ? '（进阶已展开，在图下面那一格）。' : '（切到「进阶」再讲）。')
-    + '条尾那个词是它自己的档位，不是组的；屏上没有一个 pKa，点开任意一条，右边的读数卡才给'
-    + '<b>「pKa 约几・非课本」</b>。</p>'
-    + prOxAdv() + prOxSum()
-    + '<div class="pt-ess"><p><span class="gt">本质统一</span>不管是羧酸还是无机含氧酸，酸性强弱都落在同一根键上 —— '
-      + '<b>羟基 O—H 的极性</b>。极性越大，H 那一端的电子越走得掉，越易电离出 H<sup>+</sup>。</p>'
-      + '<p><span class="gt">规律迁移</span>吸电子那一头，羧酸里是卤素、这里是非羟基氧：都是沿 σ 键把电子往外拽，'
-      + '把羟基的极性顶上去；推电子的烃基则反过来。'
-      + '<button type="button" class="pt-jump" data-po="cmp">' + (ox.cmp ? '把并排那张收起来' : '跟三氯乙酸并排看 →') + '</button></p>'
-      + '<p class="pt-ess3">回扣这一页那把尺子：三块性质共用一把 —— 电子效应通过化学键传递，最后决定宏观性质。</p></div>'
-    + prOxCmp()
-    + '<div class="ac-ask"><p>酸性这三档走完：① 表 2-6 的数 → ② 电子往哪边传 → ③ 同一把尺子搬到无机含氧酸。</p>'
-      + '<button type="button" class="pt-go" data-po="head">回页头那把尺子 →</button></div>'
-    + '</div><div class="pv-side">'
-    + '<div class="pv-card"><h5 class="b">酸性规律迁移</h5>'
-    + '<p class="tip" style="margin-top:0;color:#9fb2d4">跟 ② 比的是同一件事：谁把羟基 O—H 的电子拽得更走。</p>'
-    + '<p class="tip" style="margin-top:8px"><i class="cw" style="background:' + PR_OXC[2] + '"></i><b>主要看 n</b>：n 越大越酸。</p>'
-    + '<p class="tip" style="margin-top:3px">' + prF('HClO4') + '（n＝3）＞ ' + prF('H2SO4') + '（n＝2）＞ '
-      + prF('H3PO4') + '（n＝1）＞ ' + prF('H4SiO4') + '（n＝0）。</p>'
-    + (adv ? '<p class="tip" style="margin-top:10px"><i class="cw" style="background:' + PR_OXC[0] + '"></i>'
-      + '<b>n 相同时看中心原子</b>：电负性越大越酸。</p>'
-      + '<p class="tip" style="margin-top:3px">' + prF('HClO') + ' ＞ ' + prF('HBrO') + '（图 1-23：Cl 3.0 ＞ Br 2.8）。</p>' : '')
-    + '<p class="tip" style="margin-top:9px;color:#ffce6e">' + prF('H2CO3') + ' 是 n＝1 里最明显的反例 —— 这是经验规律，不是定理。</p></div>'
-    + '<div class="pv-card" id="oxread">' + prOxRead(PRS.sel) + '</div>'
-    + '<details class="pv-card pv-prep pv-note"' + (ox.prep ? ' open' : '') + '><summary data-po="prep">拓展说明<i>▾</i></summary>'
-    + '<div class="bd"><ul>'
-    + '<li>内容定位：人教版 §2.3 正文没有这一目，非高考正文必考；n 规则与四档分级属高考／大学口径，讲的时候连着「反例」一起给。</li>'
-    + '<li>易错提醒：数 n 之前先把酸改写成 (HO)mROn —— 别直接拿氧原子总数当 n，也别拿 H 的个数当元的数目（H3PO3 是二元酸）。</li>'
-    + '<li>数值口径：这一屏的条长只按 n，主视觉一个外部数都没上；读数卡里那句「pKa 约几」是常见手册值，课本没有，取值分歧大的两条已写明。</li>'
-    + '<li>用法：先按「简单」把 n 那条主规律走完，再切「进阶」补电负性与改写式陷阱；讲迁移时点「跟三氯乙酸并排看」，两幅图并在一处。</li>'
-    + '</ul></div></details>'
-    + '</div></div>';
+  return prSolo({
+    id: 'oxalab', cls: 'pv-acid pv-solo pv-oxa', slot: 'oxa', readId: 'oxread',
+    title: '无机含氧酸的酸性规律【拓展】',
+    src: '这一目的出处',
+    pop: '课本 §2.3 没有这一目 —— 正文只到<b>「三、分子的手性」</b>为止，目录、整理与提升、名词索引里也查过。'
+      + '下面这条 n 规则和四档分级属高考／大学口径，<b>别当成教材结论</b>。',
+    body: prOxFlow()
+      + '<div class="pg-top"><span class="pg-ax">模式：'
+      + '<button type="button" data-po="lv" data-v="simple"' + (adv ? '' : ' class="on"')
+      + ' title="只讲 n 这一条主规律">简单</button>'
+      + '<button type="button" data-po="lv" data-v="adv"' + (adv ? ' class="on"' : '')
+      + ' title="补上 n 相同时的电负性，和「先改写再数 n」那两个陷阱">进阶</button></span></div>'
+      + '<div class="pg-plot ox-plot"><div class="pg-grid">' + grid + '</div>'
+      + PR_OXGRP.map(g => prOxGrp(g[0])).join('')
+      + '<div class="pg-ticks">' + ticks + '</div></div>'
+      + prOxAdv() + prOxCmp(),
+    band: '<button type="button" class="bchip' + (ox.cmp ? ' on' : '') + '" data-po="cmp">跟三氯乙酸并排看</button>',
+    ess: prOxEss(),
+    go: '<button type="button" class="pt-go" data-po="head">回页头那把尺子 →</button>',
+    read: prOxRead(PRS.sel),
+    prep: [
+      '内容定位：人教版 §2.3 正文没有这一目；n 规则与四档分级属高考／大学口径，讲的时候连着「反例」一起给。',
+      '易错提醒：数 n 之前先把酸改写成 (HO)mROn —— 别直接拿氧原子总数当 n，也别拿 H 的个数当元的数目（H3PO3 是二元酸）。',
+      '条长只到 n 这一层：n 相同的条一样长，组内谁强看中心原子电负性，屏上没有一个 pKa。',
+      '用法：先按「简单」把 n 那条主规律走完，再切「进阶」补电负性与改写式陷阱；讲迁移时点「跟三氯乙酸并排看」。'
+    ]
+  });
 }
-/* 一条物质的读数：点击锁定、悬停也露（只重画这一格，不整块重画、不落任何账） */
-function prOxRead(k) {
-  if (!k || k.slice(0, 3) !== 'oxa') {
-    return '<h5 class="o">这一屏怎么读</h5><ul>'
-      + '<li>先看左边那列改写式：(HO) 后面多出来的那几个 O，就是非羟基氧，数它有几个。</li>'
-      + '<li>条长按 n 走，四格；<b>同组里条子一样长</b>是画对了，不是没画完。</li>'
-      + '<li>点任意一条，这里换成它的结构示意与那条的 pKa（会标明是手册值、非课本）。</li></ul>'
-      + '<p class="tip">想先只讲主规律，上面那排把模式切回「简单」。</p>';
-  }
-  const a = PR_OXA[+k.slice(3)];
-  return '<h5 class="o">' + prF(a[0]) + '｜n＝' + a[2] + '・' + a[3] + '</h5>'
-    + '<p class="qq">改写成 ' + prF(a[1]) + '｜中心原子 ' + a[4] + '，价态 ' + a[5] + (a[7] ? '｜<b style="color:#ffb45a">' + a[7] + '</b>' : '') + '</p>'
-    + prOxStruct(a[2], a[8], a[4].split(' ')[0], PR_OXC[a[2]])
-    + '<p class="k" style="margin-top:7px">' + a[6] + '</p>'
-    + '<div class="note' + (a[7] ? ' w' : '') + '">拽电子的是左边那 ' + (a[2] || '零') + ' 枚非羟基氧，被拽到最后落点是羟基的 O—H。'
-    + '这一条不在课本 §2.3 里，整档都是【拓展】。</div>';
-}
-
-/* ③ 那一档的键：分组折叠／口诀／简单进阶／并排对比／出处气泡／备课卡／回页头。
-   折叠与进阶都只动这一档自己的状态，不碰 PRS.sel —— 收起一组不该把学生已经点中的那条读数抹掉。 */
 function prOxAct(k, b) {
   const ox = PRS.ox;
   if (k === 'fold') { const n = +b.dataset.n; ox.fold[n] = !ox.fold[n]; }
-  else if (k === 'nk') ox.nk = (ox.nk + 1) % PR_OXKOU.length;
   else if (k === 'lv') ox.lv = b.dataset.v;
   else if (k === 'cmp') ox.cmp = !ox.cmp;
-  else if (k === 'src') ox.src = !ox.src;
-  else if (k === 'prep') ox.prep = !ox.prep;
   else if (k === 'head') {
-    /* 页头那一栏是整节的落点：滚过去同时把折叠打开，别让学生滚上去对着一行标题猜。
-       这一支不重画整块舞台，不然 smooth 滚动会被重画掐掉。 */
     const d = document.querySelector('#pg-prop details.phf');
     if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     return;
@@ -22319,6 +22271,10 @@ function prApply() {
   PRS.hov = null;
   $('prtitle').textContent = PRTITLE[PRS.mode];
   $('propts').innerHTML = prOpts();
+  /* 这三份要先进 DOM：右上角抽屉的「课本原话／数值出处／原表数据」三页是照抄它们的 innerHTML，
+     抽屉在舞台那一块里一起渲染，所以内容得先到位，不然换档后第一次展开是上一档的字。 */
+  $('prbook').innerHTML = prBook();
+  $('prquote').innerHTML = prQuote();
   const gm = PRS.mode === 'game';
   $('prboard').style.display = gm ? 'none' : '';
   $('prstage').innerHTML = gm ? '' : PRSTAGE[PRS.mode][PRS.v[PRS.mode]]();
@@ -22337,18 +22293,15 @@ function prApply() {
   const full = PRS.mode === 'sol' || wide;
   $('prgrid').classList.toggle('full', full);
   $('prread').closest('.card').classList.toggle('prhide', full);
-  /* ① 的核心规律把「课本原话／讲解顺序」两张卡收进右上角抽屉，②③④ 仍然照旧摊在右栏；
-     酸性三档一直是这样。 */
+  /* 熔沸点四档与酸性三档现在共用同一套外壳：课本原话／讲解顺序／数值出处／原表数据四样
+     全部进了右上角那只抽屉，主屏与右栏不再各摊一份，所以这四张卡在 wide 一律收起。 */
   const bpHyd = bpFull && PRS.v.bp === 'hyd';
-  $('prbook').closest('.card').classList.toggle('prhide', acidFull || bpHyd);
-  $('prquote').closest('.card').classList.toggle('prhide', acidFull || bpHyd);
-  /* 五张原表整块也进了抽屉的「原表数据」那一页；主页面底部不再平铺三列长卡 */
-  $('prtables').closest('.card').classList.toggle('prhide', bpHyd);
+  $('prbook').closest('.card').classList.toggle('prhide', wide);
+  $('prquote').closest('.card').classList.toggle('prhide', wide);
+  $('prtables').closest('.card').classList.toggle('prhide', wide);
   /* 每一档右栏那张「核心规律」卡顶替了整页的「这一页看什么」：同一句话讲两遍，
      留着就是她说的「辅助信息低效」。别的档（含溶解性）右栏没有这张卡，照常显示。 */
   $('prtask').closest('.card').classList.toggle('prhide', wide);
-  $('prbook').innerHTML = prBook();
-  $('prquote').innerHTML = prQuote();
   $('prquiz').innerHTML = prQuizHtml();
   document.querySelectorAll('#pg-prop [data-prm]').forEach(b => b.classList.toggle('on', b.dataset.prm === PRS.mode));
   /* 全屏那颗键现在长在 §2.3 那十档的标题行上（溶解性三档＋熔沸点四档＋酸性三档），
@@ -22357,13 +22310,13 @@ function prApply() {
      所以整块重画完一查——这一屏没键就把全屏退掉。 */
   if ($('prboard').classList.contains('fs') && !document.querySelector('#prstage [data-fs]')) exitFs();
   /* ① 虚拟实验台：整页底部那段「数值出处」在本档收进右上角抽屉，主舞台不再重复摊一段灰字。
-     熔沸点① 同样收进抽屉，所以这两档都把那段灰字收掉。
+     熔沸点四档与酸性三档同样收进抽屉，所以这些档都把那段灰字收掉。
      画布在每次重画后重新装配（IOL 连续状态持久，画面不丢）；离开本档停掉渲染循环。 */
   const iodOn = PRS.mode === 'sol' && PRS.v.sol === 'iod';
-  const sn = $('prsrcnote'); if (sn) sn.style.display = (iodOn || bpHyd) ? 'none' : '';
+  const sn = $('prsrcnote'); if (sn) sn.style.display = (iodOn || wide) ? 'none' : '';
   if (iodOn) { prIodSync(); prIodMount(); } else { iolStop(); iolCv = null; iolCx = null; if (iolRO) { iolRO.disconnect(); iolRO = null; } }
-  /* 熔沸点① 的滑块／抽屉／ΔT 标尺每重画一次都要重新接（舞台是整块换掉的） */
-  if (bpHyd) prHydMount();
+  /* ① 的滑块／抽屉／ΔT 标尺，与其余六档那只通用抽屉，每重画一次都要重新接（舞台是整块换掉的） */
+  if (bpHyd) prHydMount(); else prDwMount();
 }
 function prAct(k) {
   if (k === 'start') { prStartGame(); prApply(); return; }
@@ -22376,6 +22329,10 @@ $('propts').onclick = e => {
   if (b.dataset.prv) { PRS.v[PRS.mode] = b.dataset.prv; prOff(); prApply(); }
 };
 $('prstage').onclick = e => {
+  /* 通用外壳那两项（右上角抽屉换页／出处气泡开合）最先认：它们长在标题行里，
+     本身不带档位前缀，认完就交回 prDwAct */
+  const pd = e.target.closest('[data-pd]');
+  if (pd) { prDwAct(pd.dataset.pd, pd); return; }
   /* ① 核心规律那一档的键（族开关／重置／出处气泡／教学提示／跨档跳转）长在 HTML 与 SVG 两侧，
      最先认，别掉进下面的选中分支 */
   const bh = e.target.closest('[data-ph]');
